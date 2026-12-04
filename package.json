@@ -7,7 +7,13 @@
     "dev": "wrangler dev",
     "check": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node scripts/build-portal.mjs",
+    "build:verify": "node scripts/build-portal.mjs --verify",
+    "predev": "npm run build",
+    "precheck": "npm run build",
+    "predeploy": "npm run build",
+    "pretest": "npm run build"
   },
   "engines": {
     "node": ">=22"
