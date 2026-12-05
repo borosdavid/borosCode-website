@@ -17,6 +17,16 @@ A [boroscode.com](https://boroscode.com/) nyilvános, magyar nyelvű projektport
 
 **Biztonsági korlát:** az `/otthontar/` proxyját kizárólag a változatlan `src/worker.js` + `wrangler.jsonc` kezeli; az új portál-útvonalak statikus Workers Assets fájlok. A privát tudástár roadmap-titkait nem szabad a publikus projektadatlapon közzétenni.
 
+## Snake integráció – Website 04
+
+A Snake külön repóból, **rögzített commitból** került a `public/snake/` alá. A pontos forrás és fájllista: `src/snake-release.json`. A játék három JavaScript-modulja változatlanul a külön Snake-repóból származik; a `public/snake/index.html` és `styles.css` csak portálnavigációval, metaadatokkal bővült. A source `feat/snake-game-01` ág nem production release és a portálban csak a tesztelt statikus pillanatkép jelenik meg.
+
+Frissítéskor először külön fejlesztési ágon válassz új Snake commitot, frissítsd a `src/snake-release.json` pinned commit mezőjét, majd a pontos commiton lévő helyi Snake klónnal futtasd: `node scripts/sync-snake.mjs /path/to/boroscode-snake`. Az index és CSS portálnavigációját külön tartsd meg vagy egyeztesd. Ezután `npm test && npm run build:verify && npm run check`, böngészős és valódi mobilpróba, végül felhasználói elfogadás szükséges.
+
+A játék **nem igényel** Otthontár-fiókot, Spring Boot/MySQL backendet, API-t vagy külön Cloudflare Tunnel útvonalat. A `public/_headers` kizárólag `/snake/*` útvonalra engedi a saját ES-modulokat. A `src/worker.js` és `wrangler.jsonc` nem módosul. Nincs Service Worker vagy gyökér-PWA-regisztráció.
+
+**Fontos:** a website `main` összevonás automatikus Cloudflare production deployt indíthat; a 00–03-as portál PR és a Website 04 külön ellenőrzése és kifejezett felhasználói élesítési engedélye szükséges.
+
 ## Cloudflare Workers Builds
 
 | Beállítás | Érték |
