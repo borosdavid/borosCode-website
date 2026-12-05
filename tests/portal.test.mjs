@@ -7,7 +7,7 @@ test("registry has unique safe ids, slugs, order and correct live links",()=>{
  const visible=validate(list);
  assert.ok(visible.length>=5);
  assert.equal(visible.find(x=>x.slug==="otthontar").href,"/otthontar/");
- assert.equal(visible.find(x=>x.slug==="snake").live,false);
+ assert.equal(visible.find(x=>x.slug==="snake").live,true);
  assert.equal(visible.every(x=>x.visibility==="public"),true);
 });
 test("rejects duplicated ids/slugs, JS injection and premature links",()=>{

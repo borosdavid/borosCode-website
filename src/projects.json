@@ -33,15 +33,15 @@
     "symbol": "▦",
     "theme": "lime",
     "image": null,
-    "href": null,
-    "live": false,
-    "actionLabel": null,
+    "href": "/snake/",
+    "live": true,
+    "actionLabel": "Snake játék indítása",
     "features": [
       "20×20 mezős játéktér",
       "Billentyűzetes és érintéses irányítás",
       "Nyilvános, bejelentkezés nélküli játék"
     ],
-    "detail": "A külön Snake-projekt fejlesztése zajlik. A boroscode.com/snake/ cím csak egy külön, kipróbált kiadás után lesz elérhető. Az első változat nem használ ranglistát vagy felhasználói fiókot."
+    "detail": "Klasszikus, nyilvános Snake-játék 20×20 mezős pályával. A nyílbillentyűkkel, WASD-del vagy a képernyő négy iránygombjával irányíthatod a kígyót. A játék jelenlegi változatában nincs pontszám, ranglista vagy bejelentkezés."
   },
   {
     "id": "raytracing",

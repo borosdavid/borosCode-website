@@ -1,0 +1,15 @@
+{
+  "repository": "borosdavid/boroscode-snake",
+  "sourceCommit": "6785724662991d42e98b60b331be999b4910b35b",
+  "sourceBranch": "feat/snake-game-01",
+  "sourcePath": "public/",
+  "targetPath": "public/snake/",
+  "files": [
+    "index.html",
+    "styles.css",
+    "game.js",
+    "session.js",
+    "ui.js"
+  ],
+  "note": "The HTML and CSS include intentionally small BorosCode portal integration changes; the game/session/ui JavaScript modules are byte-identical to source commit."
+}
