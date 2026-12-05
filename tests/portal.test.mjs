@@ -15,12 +15,12 @@ test("rejects duplicated ids/slugs, JS injection and premature links",()=>{
  assert.throws(()=>validate(duplicate),/slug/);
  const unsafe=structuredClone(list);unsafe[1].href="javascript:alert(1)";unsafe[1].live=true;unsafe[1].actionLabel="Start";
  assert.throws(()=>validate(unsafe));
- const future=structuredClone(list);future[1].status="available";assert.throws(()=>validate(future));
+ const future=structuredClone(list);future[2].status="available";assert.throws(()=>validate(future));
 });
-test("all planned cards link to published details, not unimplemented apps",()=>{
+test("live Snake and Otthontar cards link to deployed static and backend paths",()=>{
  const html=renderHome(list);
  assert.match(html,/href="\/otthontar\/"/);
- assert.doesNotMatch(html,/href="\/snake\/"/);
+ assert.match(html,/href="\/snake\/"/);
  for(const p of validate(list))assert.ok(html.includes('href="/projektek/'+p.slug+'/"'));
  assert.ok(html.includes('class="project-grid"'));
 });
