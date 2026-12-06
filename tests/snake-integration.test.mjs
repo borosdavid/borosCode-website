@@ -40,7 +40,9 @@ test("Snake needs neither a backend nor authentication, and does not register ro
 });
 test("CSP is narrowly scoped to Snake; other static pages remain script-disabled",()=>{
  const headers=source("public/_headers");
- assert.match(headers,/\/snake\/\*\s*\n\s*Content-Security-Policy:.*script-src 'self'/);
+ assert.match(headers,/\/snake\/\*\s*\n\s*! Content-Security-Policy\s*\n\s*Content-Security-Policy:.*script-src 'self'/);
+ // Cloudflare joins matching header names unless the specific rule explicitly detaches it.
+ assert.equal((headers.match(/! Content-Security-Policy/g)||[]).length,1);
  assert.match(headers,/^\/\*\s*\n\s*Content-Security-Policy: default-src 'none'; style-src 'self'/);
  const worker=source("src/worker.js"), wrangler=source("wrangler.jsonc");
  assert.match(wrangler,/"\/otthontar\/\*"/);
