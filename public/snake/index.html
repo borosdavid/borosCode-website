@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#131222">
+    <meta name="description" content="Böngészős Snake játék a BorosCode-tól. Játssz billentyűzettel vagy a képernyőn lévő iránygombokkal.">
+    <title>Snake · BorosCode</title>
+    <link rel="icon" type="image/png" href="/assets/boroscode.png">
+    <link rel="canonical" href="https://boroscode.com/snake/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="hu_HU">
+    <meta property="og:title" content="Snake · BorosCode">
+    <meta property="og:description" content="Nyilvános böngészős Snake játék a BorosCode portálon.">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./ui.js"></script>
+  </head>
+  <body>
+    <main class="game" aria-labelledby="title">
+      <nav class="game-nav"><a href="/#projektek">← BorosCode projektek</a></nav>
+      <header class="intro">
+        <h1 id="title">Snake<span aria-hidden="true">.</span></h1>
+        <p>Kapd el az ételt, és kerüld el a falat meg a saját farkadat.</p>
+      </header>
+
+      <section class="play" aria-label="Játéktér">
+        <div class="board-frame">
+          <div class="board" tabindex="0" role="group" aria-label="Játéktábla, 20 × 20 mező" aria-describedby="keyboard-hint">
+            <div class="pieces" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="status" role="status" aria-atomic="true" data-state="ready">Nyomj meg egy iránygombot a kezdéshez.</p>
+      </section>
+
+      <section class="controls" aria-label="Irányítás">
+        <p class="keyboard-hint" id="keyboard-hint">Irányítás a nyilakkal, a <kbd>WASD</kbd> billentyűkkel vagy az alábbi gombokkal.</p>
+        <div class="dpad">
+          <button type="button" class="key key--up" data-direction="up" aria-label="Fel"><span aria-hidden="true"></span></button>
+          <button type="button" class="key key--left" data-direction="left" aria-label="Balra"><span aria-hidden="true"></span></button>
+          <button type="button" class="key key--down" data-direction="down" aria-label="Le"><span aria-hidden="true"></span></button>
+          <button type="button" class="key key--right" data-direction="right" aria-label="Jobbra"><span aria-hidden="true"></span></button>
+        </div>
+      </section>
+      <noscript>A játék futtatásához engedélyezd a JavaScriptet.</noscript>
+    </main>
+  </body>
+</html>

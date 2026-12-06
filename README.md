@@ -1,18 +1,31 @@
 # BorosCode
 
-A [boroscode.com](https://boroscode.com/) nyilvános, magyar nyelvű projektfőoldala. A kezdőoldal tartalma a `public/index.html`, a megjelenés a `public/styles.css` fájlban szerkeszthető. Az első bemutatott projekt az Otthontár.
+A [boroscode.com](https://boroscode.com/) nyilvános, magyar nyelvű projektportálja. A projektkártyák és a részletes bemutatóoldalak a `src/projects.json` verziózott konfigurációjából generálódnak; nem szükséges kézzel másolni a HTML-kártyákat.
 
-## Helyi ellenőrzés
+## Projekt hozzáadása – 00–03
 
-Node.js 22 vagy újabb verzióval, a repository gyökerében:
+1. Nyisd meg a `src/projects.json` állományt, és adj hozzá egy egyedi `id`, `slug`, `order` bejegyzést.
+2. Add meg a magyar `title`, `summary`, `detail`, `features` mezőket, az `icon` helyett a `symbol` karaktert és a `theme` témát; opcionálisan `image` útvonalat (csak helyi `/assets/...`).
+3. A nyilvános megjelenítést `visibility=public` szabályozza; `hidden` esetén nem generálódik kártya vagy részletező oldal.
+4. Állítsd be a tényleges státuszt: `planned`, `development`, `available`. Nem működő alkalmazáshoz: `live=false`, `href=null`, `actionLabel=null`; a kártya csak az automatikusan generált `/projektek/<slug>/` bemutatóra mutat.
+5. Csak kipróbált és külön jóváhagyott, már ténylegesen működő alkalmazásnál legyen `live=true`, biztonságos belső `href` és `actionLabel`. Az Otthontár meglévő címe `/otthontar/` marad.
+6. Futtasd: `npm ci && npm run build && npm test && npm run build:verify && npm run check`. A `npm run dev` is előállítja a generált oldalakat.
+7. Ellenőrizd az új projektet `/projektek/<slug>/` alatt, valamint az összes főoldali kártyát mobilon és desktopon. Az Otthontár bejelentkezést és PWA-t ne módosítsd.
+8. Készíts külön feature branch-et és PR-t; a `main` összevonás a Cloudflare Workers Builds beállításától függően automatikus élesítést indíthat, ezért az csak külön jóváhagyás után történhet.
 
-```sh
-npm ci
-npm run dev
-npm run check
-```
+**Generált állományok:** `public/index.html`, `public/projektek/*/index.html`, `public/sitemap.xml`. Forrásként a `src/projects.json` és a `scripts/portal-render.mjs` szolgál. A `public/404.html` megmarad. Nincs új adatbázis, bejelentkezés vagy adminfelület.
 
-A `dev` a helyi előnézetet indítja, a `check` telepítés nélkül próbálja ki a Wrangler csomagolását.
+**Biztonsági korlát:** az `/otthontar/` proxyját kizárólag a változatlan `src/worker.js` + `wrangler.jsonc` kezeli; az új portál-útvonalak statikus Workers Assets fájlok. A privát tudástár roadmap-titkait nem szabad a publikus projektadatlapon közzétenni.
+
+## Snake integráció – Website 04
+
+A Snake külön repóból, **rögzített commitból** került a `public/snake/` alá. A pontos forrás és fájllista: `src/snake-release.json`. A játék három JavaScript-modulja változatlanul a külön Snake-repóból származik; a `public/snake/index.html` és `styles.css` csak portálnavigációval, metaadatokkal bővült. A source `feat/snake-game-01` ág nem production release és a portálban csak a tesztelt statikus pillanatkép jelenik meg.
+
+Frissítéskor először külön fejlesztési ágon válassz új Snake commitot, frissítsd a `src/snake-release.json` pinned commit mezőjét, majd a pontos commiton lévő helyi Snake klónnal futtasd: `node scripts/sync-snake.mjs /path/to/boroscode-snake`. Az index és CSS portálnavigációját külön tartsd meg vagy egyeztesd. Ezután `npm test && npm run build:verify && npm run check`, böngészős és valódi mobilpróba, végül felhasználói elfogadás szükséges.
+
+A játék **nem igényel** Otthontár-fiókot, Spring Boot/MySQL backendet, API-t vagy külön Cloudflare Tunnel útvonalat. A `public/_headers` kizárólag `/snake/*` útvonalra engedi a saját ES-modulokat. A `src/worker.js` és `wrangler.jsonc` nem módosul. Nincs Service Worker vagy gyökér-PWA-regisztráció.
+
+**Fontos:** a website `main` összevonás automatikus Cloudflare production deployt indíthat; a 00–03-as portál PR és a Website 04 külön ellenőrzése és kifejezett felhasználói élesítési engedélye szükséges.
 
 ## Cloudflare Workers Builds
 
