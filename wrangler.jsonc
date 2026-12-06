@@ -17,5 +17,6 @@
       "/otthontar/*"
     ]
   },
+  "previews": {},
   "main": "src/worker.js"
 }
