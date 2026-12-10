@@ -101,10 +101,13 @@ test('Lakberendező only forwards its editor, known assets and project methods',
   const page = '/otthontar/lakberendezo';
   const collection = '/otthontar/api/lakberendezo/projects';
   const project = `${collection}/01234567-89ab-cdef-0123-456789abcdef`;
-  const assets = ['editor.css', ...['autosave', 'board', 'editor', 'exchange', 'file-controls', 'geometry', 'placement', 'project']
+  const templates = collection + '/templates';
+  const template = templates + '/01234567-89ab-cdef-0123-456789abcdef';
+  const assets = ['editor.css', ...['autosave', 'board', 'editor', 'exchange', 'features', 'file-controls', 'geometry', 'pdf', 'placement', 'project', 'studio']
     .map(name => `${name}.js`)];
   for (const [path, method] of [
     [page, 'GET'], [page + '/', 'HEAD'], [collection, 'GET'], [collection, 'POST'], [project, 'GET'], [project, 'PUT'],
+    [templates, 'GET'], [templates, 'HEAD'], [template, 'PUT'], [template, 'DELETE'],
     ...assets.flatMap(file => [[`${page}/${file}`, 'GET'], [`${page}/${file.replace('.', `-${hash}.`)}`, 'GET']]),
   ]) {
     const { response, requests } = await invoke(path, {method});
@@ -117,7 +120,8 @@ test('Lakberendező only forwards its editor, known assets and project methods',
   for (const [path, method] of [
     [page + '/private.json', 'GET'], [page + '/nested/editor.js', 'GET'], [page + '/editor-123.js', 'GET'],
     [collection + '/unknown', 'GET'], [collection + '/private', 'POST'], [project + '/secret', 'GET'],
-    [project, 'DELETE'], [project, 'POST'], [collection, 'PUT'], [page + '/editor.js', 'POST'],
+    [templates, 'POST'], [templates, 'DELETE'], [template, 'GET'], [template + '/extra', 'PUT'],
+    [templates + '/invalid', 'DELETE'], [project, 'DELETE'], [project, 'POST'], [collection, 'PUT'], [page + '/editor.js', 'POST'],
     ['/otthontar/api/lakberendezo', 'GET'],
   ]) {
     const { response, requests } = await invoke(path, {method});
