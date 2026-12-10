@@ -4,15 +4,19 @@ const tunnelOrigin = 'https://otthontar-origin.boroscode.com';
 // Keep the proxy allowlist narrow while accepting Spring's content-fingerprinted static resources.
 const applicationPath = /^\/otthontar\/(?:$|(?:leltar|api|auth|icons)(?:\/|$)|(?:login|logout|offline\.html|inventory(?:-[0-9a-f]{32})?\.css|(?:inventory|auth|photo-input|pwa|sw)(?:-[0-9a-f]{32})?\.js|manifest(?:-[0-9a-f]{32})?\.webmanifest)$)/;
 const plannerPage = /^\/otthontar\/lakberendezo\/?$/;
-const plannerAsset = /^\/otthontar\/lakberendezo\/(?:editor(?:-[0-9a-f]{32})?\.css|(?:autosave|board|editor|exchange|file-controls|geometry|placement|project)(?:-[0-9a-f]{32})?\.js)$/;
+const plannerAsset = /^\/otthontar\/lakberendezo\/(?:editor(?:-[0-9a-f]{32})?\.css|(?:autosave|board|editor|exchange|features|file-controls|geometry|pdf|placement|project|studio)(?:-[0-9a-f]{32})?\.js)$/;
 const plannerCollection = '/otthontar/api/lakberendezo/projects';
 const plannerItem = /^\/otthontar\/api\/lakberendezo\/projects\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const plannerTemplates = plannerCollection + '/templates';
+const plannerTemplate = /^\/otthontar\/api\/lakberendezo\/projects\/templates\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const readMethod = method => method === 'GET' || method === 'HEAD';
 
 function allowedPath(path, method) {
     if (/^\/otthontar\/api\/lakberendezo(?:\/|$)/.test(path)) {
         return (path === plannerCollection && (readMethod(method) || method === 'POST')) ||
-            (plannerItem.test(path) && (readMethod(method) || method === 'PUT'));
+            (plannerItem.test(path) && (readMethod(method) || method === 'PUT')) ||
+            (path === plannerTemplates && readMethod(method)) ||
+            (plannerTemplate.test(path) && (method === 'PUT' || method === 'DELETE'));
     }
     if (plannerPage.test(path) || plannerAsset.test(path)) return readMethod(method);
     return applicationPath.test(path);
