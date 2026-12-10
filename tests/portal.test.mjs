@@ -44,3 +44,15 @@ test("Worker and Wrangler remain scoped to Otthontar",()=>{
  assert.ok(wrangler.includes('"/otthontar/*"'));
  assert.ok(!wrangler.includes('"/snake/*"'));
 });
+
+test('the Lakberendező card and details link to the protected Otthontár module', () => {
+ const planner=validate(list).find(project=>project.id==='lakberendezo');
+ const entry='/otthontar/lakberendezo/';
+ assert.equal(planner.href,entry);
+ assert.equal(planner.kind,'dynamic');
+ for (const html of [renderHome(list),renderDetail(planner)]) {
+  assert.ok(html.includes(`href="${entry}"`));
+ }
+ assert.ok(sitemap(list).includes('https://boroscode.com/projektek/lakberendezo/'));
+ assert.ok(!sitemap(list).includes(entry));
+});
