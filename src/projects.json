@@ -130,5 +130,27 @@
       "Értesítések külön jóváhagyott adatforrással"
     ],
     "detail": "A megvalósítás előtt ellenőrizni kell az adatforrások licenceit, költségeit és a lekérdezési korlátokat. Az oldal nem kínál foglalást vagy működő árfigyelést."
+  },
+  {
+    "id": "lakberendezo",
+    "slug": "lakberendezo",
+    "title": "Lakberendező",
+    "summary": "Rajzolj méretarányos alaprajzot, helyezz el bútorokat, és próbálj ki több berendezési változatot.",
+    "status": "development",
+    "visibility": "public",
+    "kind": "dynamic",
+    "order": 15,
+    "symbol": "▣",
+    "theme": "moss",
+    "image": null,
+    "href": "/otthontar/lakberendezo/",
+    "live": true,
+    "actionLabel": "Lakberendező megnyitása",
+    "features": [
+      "Méretarányos alaprajz és bútorok",
+      "Több változat egy lakásprojekthez",
+      "Szerkeszthető JSON-import és export"
+    ],
+    "detail": "A Lakberendező az Otthontár-fiókoddal nyílik meg. A szerkesztett projektek a fiókodhoz tartoznak, és automatikusan mentődnek."
   }
 ]

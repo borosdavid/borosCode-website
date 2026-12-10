@@ -96,3 +96,32 @@ test('does not forward extra client cookies or client-supplied service credentia
   assert.equal(requests[0].headers.get('CF-Access-Client-Secret'), 'test-client-secret');
   assert.equal(requests[0].headers.get('X-CSRF-Token'), 'valid-csrf');
 });
+
+test('Lakberendező only forwards its editor, known assets and project methods', async () => {
+  const page = '/otthontar/lakberendezo';
+  const collection = '/otthontar/api/lakberendezo/projects';
+  const project = `${collection}/01234567-89ab-cdef-0123-456789abcdef`;
+  const assets = ['editor.css', ...['autosave', 'board', 'editor', 'exchange', 'file-controls', 'geometry', 'placement', 'project']
+    .map(name => `${name}.js`)];
+  for (const [path, method] of [
+    [page, 'GET'], [page + '/', 'HEAD'], [collection, 'GET'], [collection, 'POST'], [project, 'GET'], [project, 'PUT'],
+    ...assets.flatMap(file => [[`${page}/${file}`, 'GET'], [`${page}/${file.replace('.', `-${hash}.`)}`, 'GET']]),
+  ]) {
+    const { response, requests } = await invoke(path, {method});
+    assert.equal(response.status, 200, `${method} ${path}`);
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].method, method);
+    assert.equal(requests[0].url, `https://otthontar-origin.boroscode.com${path}`);
+  }
+  for (const [path, method] of [
+    [page + '/private.json', 'GET'], [page + '/nested/editor.js', 'GET'], [page + '/editor-123.js', 'GET'],
+    [collection + '/unknown', 'GET'], [collection + '/private', 'POST'], [project + '/secret', 'GET'],
+    [project, 'DELETE'], [project, 'POST'], [collection, 'PUT'], [page + '/editor.js', 'POST'],
+    ['/otthontar/api/lakberendezo', 'GET'],
+  ]) {
+    const { response, requests } = await invoke(path, {method});
+    assert.equal(response.status, 404, `${method} ${path}`);
+    assert.equal(requests.length, 0);
+  }
+});

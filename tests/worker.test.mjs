@@ -61,3 +61,31 @@ test('the proxy does not follow an upstream redirect outside the application', a
     assert.equal(response.headers.get('Location'), null);
     assert.equal(fetch.mock.callCount(), 1);
 });
+
+test('the protected planner keeps the named login target and rejects preview-host app requests', async t => {
+    const editor = '/otthontar/lakberendezo/';
+    const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+        assert.equal(options.cache, 'no-store');
+        if (url.pathname === editor) {
+            assert.equal(options.redirect, 'manual');
+            return Response.redirect('https://otthontar-origin.boroscode.com/otthontar/login?next=lakberendezo', 302);
+        }
+        assert.equal(url.pathname, '/otthontar/login');
+        assert.equal(url.search, '?error&next=lakberendezo');
+        assert.equal(options.headers.get('Cookie'), 'JSESSIONID=fixture');
+        return new Response('login');
+    });
+    for (const path of [editor, '/otthontar/api/lakberendezo/projects', editor + 'editor.js']) {
+        assert.equal((await worker.fetch(new Request('https://preview.workers.dev' + path), env)).status, 404);
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+    const entry = await worker.fetch(new Request(host + editor), env);
+    assert.equal(entry.status, 302);
+    assert.equal(entry.headers.get('Location'), '/otthontar/login?next=lakberendezo');
+    assert.equal(entry.headers.get('Cache-Control'), 'no-store');
+    const retry = await worker.fetch(new Request(host + '/otthontar/login?error&next=lakberendezo', {
+        headers: {Cookie: 'JSESSIONID=fixture; other=value'},
+    }), env);
+    assert.equal(retry.status, 200);
+    assert.equal(retry.headers.get('Cache-Control'), 'no-store');
+});

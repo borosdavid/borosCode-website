@@ -3,6 +3,21 @@ const application = '/otthontar';
 const tunnelOrigin = 'https://otthontar-origin.boroscode.com';
 // Keep the proxy allowlist narrow while accepting Spring's content-fingerprinted static resources.
 const applicationPath = /^\/otthontar\/(?:$|(?:leltar|api|auth|icons)(?:\/|$)|(?:login|logout|offline\.html|inventory(?:-[0-9a-f]{32})?\.css|(?:inventory|auth|photo-input|pwa|sw)(?:-[0-9a-f]{32})?\.js|manifest(?:-[0-9a-f]{32})?\.webmanifest)$)/;
+const plannerPage = /^\/otthontar\/lakberendezo\/?$/;
+const plannerAsset = /^\/otthontar\/lakberendezo\/(?:editor(?:-[0-9a-f]{32})?\.css|(?:autosave|board|editor|exchange|file-controls|geometry|placement|project)(?:-[0-9a-f]{32})?\.js)$/;
+const plannerCollection = '/otthontar/api/lakberendezo/projects';
+const plannerItem = /^\/otthontar\/api\/lakberendezo\/projects\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const readMethod = method => method === 'GET' || method === 'HEAD';
+
+function allowedPath(path, method) {
+    if (/^\/otthontar\/api\/lakberendezo(?:\/|$)/.test(path)) {
+        return (path === plannerCollection && (readMethod(method) || method === 'POST')) ||
+            (plannerItem.test(path) && (readMethod(method) || method === 'PUT'));
+    }
+    if (plannerPage.test(path) || plannerAsset.test(path)) return readMethod(method);
+    return applicationPath.test(path);
+}
+
 const requestHeaders = [
     'accept', 'accept-language', 'content-type', 'origin', 'range', 'sec-fetch-site',
     'x-csrf-token', 'x-otthontar-request', 'x-otthontar-user', 'x-otthontar-save-id',
@@ -30,7 +45,7 @@ export default {
             url.pathname += '/';
             return Response.redirect(url, 308);
         }
-        if (!applicationPath.test(url.pathname)) return unavailable(404);
+        if (!allowedPath(url.pathname, request.method)) return unavailable(404);
         if (!env.OTTHONTAR_ACCESS_CLIENT_ID || !env.OTTHONTAR_ACCESS_CLIENT_SECRET) {
             return unavailable();
         }
