@@ -278,6 +278,10 @@ export class Renderer {
     return fence;
   }
 
+  releaseFence(fence) {
+    this.gl.deleteSync(fence);
+  }
+
   isDone(fence) {
     if (!fence) return true;
     const state = this.gl.clientWaitSync(fence, 0, 0);

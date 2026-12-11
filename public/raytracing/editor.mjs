@@ -4,11 +4,13 @@ import {
   startingScene, wrapAngle,
 } from './scene.mjs';
 import { Renderer } from './renderer.mjs';
+import { SoftwareRenderer } from './software-renderer.mjs';
 
 const element = id => document.getElementById(id);
 const preview = element('preview');
 const rendered = element('render');
 const stage = preview.parentElement;
+const previewContext = preview.getContext('2d', { alpha: false });
 const sceneList = element('scene-list');
 const properties = element('properties');
 const budget = new PreviewBudget();
@@ -32,6 +34,7 @@ let renderJob = null;
 let previewRenderer;
 let detailRenderer;
 let previewFence;
+let previewAvailable = false;
 let showingRender = false;
 let frame = 0;
 let dirty = true;
@@ -54,7 +57,7 @@ function viewControls() {
   element('render-view').setAttribute('aria-pressed', String(showingRender));
   element('render-view').disabled = !savedRender;
   element('save-render').disabled = !savedRender;
-  element('save-preview').disabled = !previewRenderer;
+  element('save-preview').disabled = !previewAvailable;
   element('render-button').disabled = Boolean(renderJob) || !previewRenderer;
   element('render-progress').hidden = !renderJob;
   updatePreviewInfo();
@@ -108,7 +111,8 @@ function updatePreviewInfo() {
   }
   const fps = lastFps === null ? '' : ` · ${Math.round(lastFps)} FPS`;
   const quality = !settings.adaptive || budget.level === 0 ? '' : ' · egyszerűsített';
-  const label = `${preview.width} × ${preview.height} px${fps}${quality}`;
+  const software = previewRenderer.software ? ' · processzoros' : '';
+  const label = `${preview.width} × ${preview.height} px${fps}${quality}${software}`;
   if (element('preview-info').textContent !== label) element('preview-info').textContent = label;
 }
 
@@ -117,8 +121,9 @@ function drawPreview() {
   if (box.width < 1 || box.height < 1) return false;
   const quality = PREVIEW_QUALITY[settings.adaptive ? budget.level : 0];
   const density = Math.min(window.devicePixelRatio || 1, 1.5, settings.previewHeight / box.height, 1920 / box.width);
-  const width = Math.max(1, Math.round(box.width * density * quality.scale));
-  const height = Math.max(1, Math.round(box.height * density * quality.scale));
+  const limit = previewRenderer.software ? Math.min(density, 420 / box.width, 270 / box.height) : density;
+  const width = Math.max(1, Math.round(box.width * limit * quality.scale));
+  const height = Math.max(1, Math.round(box.height * limit * quality.scale));
   previewRenderer.prepare(scene, width, height, 1, quality.rays);
   previewRenderer.draw();
   dirty = false;
@@ -130,8 +135,18 @@ function previewFrame(time) {
   const active = time < activeUntil;
   try {
     if (previewFence && previewRenderer.isDone(previewFence)) {
-      previewRenderer.gl.deleteSync(previewFence);
+      previewRenderer.releaseFence(previewFence);
       previewFence = null;
+      const image = previewRenderer.canvas;
+      if (preview.width !== image.width || preview.height !== image.height) {
+        preview.width = image.width;
+        preview.height = image.height;
+      }
+      previewContext.drawImage(image, 0, 0);
+      if (!previewAvailable) {
+        previewAvailable = true;
+        viewControls();
+      }
       completedFrames++;
     }
     if (sampleStart !== null) {
@@ -148,7 +163,8 @@ function previewFrame(time) {
     updatePreviewInfo();
     if (previewFence || dirty || active) queueFrame();
   } catch (error) {
-    graphicsError(error);
+    if (previewRenderer.software) graphicsError(error);
+    else initPreview(true);
   }
 }
 
@@ -157,15 +173,35 @@ function graphicsError(error) {
   previewFence = null;
   const errorBox = element('graphics-error');
   errorBox.hidden = false;
-  errorBox.textContent = 'A 3D-előnézet nem indítható. A megjelenítéshez működő WebGL 2 szükséges.';
+  errorBox.textContent = 'A 3D-előnézet nem indítható. A megjelenítéshez működő Canvas szükséges.';
   console.error(error);
   viewControls();
 }
 
-function initPreview() {
+function createRenderer(preferSoftware = false) {
+  if (!preferSoftware) {
+    try {
+      return new Renderer(document.createElement('canvas'));
+    } catch (error) {
+      console.info('A processzoros renderelő indul.', error.message);
+    }
+  }
+  return new SoftwareRenderer(document.createElement('canvas'));
+}
+
+function initPreview(software = false) {
+  const previous = previewRenderer;
   try {
-    previewRenderer = new Renderer(preview);
+    if (previewFence) previous?.releaseFence(previewFence);
+    previewFence = null;
+    if (!previewContext) throw new Error('A Canvas 2D nem érhető el.');
+    const renderer = createRenderer(software);
+    previewRenderer = renderer;
+    if (!renderer.software) renderer.canvas.addEventListener('webglcontextlost', () => {
+      if (previewRenderer === renderer) initPreview(true);
+    });
     element('graphics-error').hidden = true;
+    if (renderer.software) note('Processzoros megjelenítés aktív. A részletes render tovább tarthat.');
     invalidate();
     viewControls();
   } catch (error) {
@@ -382,14 +418,7 @@ function png(canvas, fileName) {
 }
 
 function savePreview() {
-  if (!previewRenderer) return;
-  // A rejtett canvas is ugyanazt a nézetméretet használja, mint a megjelenített kép.
-  try {
-    if (dirty || preview.width === 1) drawPreview();
-    png(preview, 'raytracing-elonezet.png');
-  } catch (error) {
-    note('Az előnézet mentése sikertelen. ' + error.message);
-  }
+  if (previewAvailable) png(preview, 'raytracing-elonezet.png');
 }
 
 async function importFile(file) {
@@ -514,7 +543,7 @@ function paintTiles(renderer, tiles, signal) {
     const step = () => {
       try {
         if (signal.aborted) {
-          if (fence) renderer.gl.deleteSync(fence);
+          if (fence) renderer.releaseFence(fence);
           resolve(false);
           return;
         }
@@ -523,7 +552,7 @@ function paintTiles(renderer, tiles, signal) {
           return;
         }
         if (fence) {
-          renderer.gl.deleteSync(fence);
+          renderer.releaseFence(fence);
           fence = null;
           i++;
           element('progress-bar').value = i / tiles.length;
@@ -534,10 +563,10 @@ function paintTiles(renderer, tiles, signal) {
         }
         renderer.draw(tiles[i]);
         fence = renderer.fence();
-        if (!fence) throw new Error('A GPU számítása megszakadt.');
+        if (!fence) throw new Error('A képszámítás megszakadt.');
         requestAnimationFrame(step);
       } catch (error) {
-        if (fence) renderer.gl.deleteSync(fence);
+        if (fence) renderer.releaseFence(fence);
         reject(error);
       }
     };
@@ -547,11 +576,8 @@ function paintTiles(renderer, tiles, signal) {
 
 function detailedRenderer() {
   if (detailRenderer) return detailRenderer;
-  const surface = document.createElement('canvas');
-  surface.width = 1;
-  surface.height = 1;
-  const renderer = new Renderer(surface);
-  surface.addEventListener('webglcontextlost', () => {
+  const renderer = createRenderer(previewRenderer.software);
+  if (!renderer.software) renderer.canvas.addEventListener('webglcontextlost', () => {
     if (detailRenderer === renderer) detailRenderer = null;
   });
   detailRenderer = renderer;
@@ -569,9 +595,22 @@ async function renderImage() {
   viewControls();
   note(`Részletes render: ${width} × ${height} px.`);
   try {
-    const renderer = detailedRenderer();
-    renderer.prepare(snapshot, width, height, 4, 2);
-    const complete = await paintTiles(renderer, renderTiles(width, height), controller.signal);
+    let renderer = detailedRenderer();
+    const tiles = renderTiles(width, height);
+    const paint = async () => {
+      renderer.prepare(snapshot, width, height, 4, 2);
+      return paintTiles(renderer, tiles, controller.signal);
+    };
+    let complete;
+    try {
+      complete = await paint();
+    } catch (error) {
+      if (renderer.software || controller.signal.aborted) throw error;
+      renderer = detailRenderer = createRenderer(true);
+      element('progress-bar').value = 0;
+      note('A részletes kép processzoros módban folytatódik.');
+      complete = await paint();
+    }
     if (!complete) {
       note('A renderelés megszakítva.');
       return;
@@ -635,11 +674,6 @@ fileInput.addEventListener('change', () => {
   importFile(file);
 });
 
-preview.addEventListener('webglcontextlost', event => {
-  event.preventDefault();
-  graphicsError(new Error('A WebGL-környezet megszakadt.'));
-});
-preview.addEventListener('webglcontextrestored', initPreview);
 document.addEventListener('visibilitychange', () => {
   resetTiming();
   activeUntil = 0;
