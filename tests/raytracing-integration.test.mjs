@@ -31,6 +31,8 @@ test('a renderelő moduljait az útvonal saját tartalombiztonsági szabálya en
   assert.ok(ray);
   assert.match(ray, /! Content-Security-Policy/);
   assert.match(ray, /script-src 'self'/);
+  assert.match(ray, /worker-src 'self'/);
+  assert.doesNotMatch(sections[0], /worker-src/);
   assert.doesNotMatch(sections[0], /script-src/);
   assert.doesNotMatch(read('wrangler.jsonc').toString(), /\/raytracing/);
 });
