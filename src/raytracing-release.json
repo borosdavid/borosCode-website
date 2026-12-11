@@ -1,0 +1,14 @@
+{
+  "repository": "borosdavid/boroscode-raytracing",
+  "sourceCommit": "cf64f94b4c22b89fae8234aaeb8d983798056ec7",
+  "sourcePath": "public/raytracing",
+  "targetPath": "public/raytracing",
+  "files": {
+    "editor.mjs": "4dbffff1f31f755102f6b7533d00d08973bfce1f0f3f05fd76aa183989c82730",
+    "icon.svg": "e751a242aca6ece98ab12ef37f5ae33188d356a856fbe1b9fce59b528fe771c5",
+    "index.html": "e2f5d0d1703077feaf71a1b1119968134909b89369bb48bc43c43e0a8e7c04d5",
+    "renderer.mjs": "fd0c33b9b887767696c55f93191a14043bffe58871e00eeae8972d336e10888a",
+    "scene.mjs": "818f837d58402b6d77574d88c1d2f35f6e7ac89a83730308286f19074a82bcf0",
+    "styles.css": "9c32de7f144bc924bee215b2196d248bd9f8ec491a404b8906e5179e92a4fcda"
+  }
+}
