@@ -27,6 +27,10 @@ A játék **nem igényel** Otthontár-fiókot, Spring Boot/MySQL backendet, API-
 
 **Fontos:** a website `main` összevonás automatikus Cloudflare production deployt indíthat; a 00–03-as portál PR és a Website 04 külön ellenőrzése és kifejezett felhasználói élesítési engedélye szükséges.
 
+## Sugárkövetéses jelenetszerkesztő
+
+A `/raytracing/` szerkesztő fájljai a külön kódrepó rögzített commitjából származnak. A verzió és a fájlok SHA-256 lenyomata a `src/raytracing-release.json` fájlban szerepel. Frissítéskor a manifeszt egyeztetése után futtasd a `node scripts/sync-raytracing.mjs /helyi/boroscode-raytracing` parancsot a kiválasztott commiton lévő helyi klónnal. Ezután a `npm test` és az `npm run build:verify` ellenőrzi a portálbejegyzést, a fájlokat és az útvonalhoz tartozó fejléceket.
+
 ## Cloudflare Workers Builds
 
 | Beállítás | Érték |

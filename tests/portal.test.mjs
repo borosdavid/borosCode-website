@@ -15,7 +15,7 @@ test("rejects duplicated ids/slugs, JS injection and premature links",()=>{
  assert.throws(()=>validate(duplicate),/slug/);
  const unsafe=structuredClone(list);unsafe[1].href="javascript:alert(1)";unsafe[1].live=true;unsafe[1].actionLabel="Start";
  assert.throws(()=>validate(unsafe));
- const future=structuredClone(list);future[2].status="available";assert.throws(()=>validate(future));
+ const future=structuredClone(list);future.find(project=>!project.live).status="available";assert.throws(()=>validate(future));
 });
 test("live Snake and Otthontar cards link to deployed static and backend paths",()=>{
  const html=renderHome(list);

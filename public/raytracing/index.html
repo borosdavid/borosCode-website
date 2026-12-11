@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181724">
+  <meta name="description" content="Böngészős sugárkövetéses 3D-jelenetszerkesztő, képmentéssel és jelenetfájlokkal.">
+  <title>Sugárkövetés – BorosCode</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./editor.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="brand-mark" href="/" aria-label="BorosCode főoldal">B.</a>
+      <div><p>BorosCode</p><h1>Sugárkövetés</h1></div>
+    </div>
+    <div class="file-actions">
+      <button id="import-button" type="button">Importálás</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <button id="export-button" type="button">Jelenet exportálása</button>
+      <button id="render-button" class="primary" type="button">Renderelés</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="viewport-panel" aria-label="Jelenet megtekintése">
+      <div class="viewport-bar">
+        <div class="view-actions" role="group" aria-label="Nézet">
+          <button type="button" id="preview-view" aria-pressed="true">Élő előnézet</button>
+          <button type="button" id="render-view" aria-pressed="false" disabled>Részletes kép</button>
+        </div>
+        <div class="image-actions">
+          <button type="button" id="save-preview">Előnézet mentése</button>
+          <button type="button" id="save-render" disabled>Render mentése</button>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="preview" width="1" height="1" tabindex="0" aria-label="3D-jelenet. Nyilakkal forgatható a kamera, plusz és mínusz gombbal közelíthető."></canvas>
+        <canvas id="render" width="1" height="1" aria-label="Részletes renderelt kép" hidden></canvas>
+        <div id="graphics-error" class="graphics-error" role="alert" hidden></div>
+      </div>
+      <div class="viewport-footer">
+        <div id="preview-info" class="preview-info" aria-live="off"></div>
+        <div class="camera-controls" role="group" aria-label="Kamera">
+          <button type="button" id="zoom-out" aria-label="Távolítás">−</button>
+          <button type="button" id="zoom-in" aria-label="Közelítés">+</button>
+          <button type="button" id="reset-camera">Kamera alaphelyzetbe</button>
+        </div>
+      </div>
+      <div id="render-progress" class="render-progress" hidden>
+        <label for="progress-bar">Részletes kép készül</label>
+        <progress id="progress-bar" max="1" value="0"></progress>
+        <button id="cancel-render" type="button">Megszakítás</button>
+      </div>
+      <p class="feedback" id="feedback" role="status">A kamerát az előnézetben húzással forgathatod.</p>
+    </section>
+
+    <aside class="inspector" aria-label="Jelenetszerkesztő">
+      <section class="sidebar-section" aria-labelledby="scene-title">
+        <div class="section-title"><h2 id="scene-title">Jelenet</h2><span id="scene-count"></span></div>
+        <form id="add-form" class="add-form">
+          <label class="sr-only" for="add-kind">Hozzáadható elem</label>
+          <select id="add-kind">
+            <optgroup label="Testek">
+              <option value="sphere">Gömb</option>
+              <option value="cube">Kocka</option>
+              <option value="rectangle">Téglalap</option>
+            </optgroup>
+            <optgroup label="Fényforrások">
+              <option value="point">Pontfény</option>
+              <option value="directional">Irányfény</option>
+            </optgroup>
+          </select>
+          <button type="submit">Hozzáadás</button>
+        </form>
+        <ul class="scene-list" id="scene-list"></ul>
+      </section>
+
+      <section class="sidebar-section" aria-labelledby="selection-title">
+        <div class="section-title"><h2 id="selection-title">Tulajdonságok</h2><button id="remove" class="remove" type="button">Törlés</button></div>
+        <p id="no-selection" hidden>Válassz egy testet vagy fényforrást.</p>
+        <div id="properties"></div>
+      </section>
+
+      <details class="sidebar-section settings" id="settings-panel">
+        <summary>Renderbeállítások</summary>
+        <div class="settings-grid">
+          <label class="checkbox"><input id="adaptive" type="checkbox" checked> Adaptív előnézet</label>
+          <label>FPS-küszöb
+            <input id="target-fps" type="number" min="10" max="120" step="1" value="30">
+          </label>
+          <label>Előnézet max. magassága
+            <select id="preview-height">
+              <option value="240">240 px</option>
+              <option value="360">360 px</option>
+              <option value="540">540 px</option>
+              <option value="720" selected>720 px</option>
+              <option value="900">900 px</option>
+              <option value="1080">1080 px</option>
+            </select>
+          </label>
+          <label>Render szélessége (px)
+            <input id="render-width" type="number" min="160" max="3840" step="1" value="1280">
+          </label>
+          <label>Render magassága (px)
+            <input id="render-height" type="number" min="160" max="2160" step="1" value="720">
+          </label>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <template id="object-fields">
+    <fieldset>
+      <legend>Elhelyezés</legend>
+      <div class="field-grid three">
+        <label>X <input type="number" data-field="position.0" step="0.1" min="-60" max="60"></label>
+        <label>Y <input type="number" data-field="position.1" step="0.1" min="-60" max="60"></label>
+        <label>Z <input type="number" data-field="position.2" step="0.1" min="-60" max="60"></label>
+      </div>
+    </fieldset>
+    <fieldset class="sphere-size">
+      <legend>Méret</legend>
+      <label>Sugár <input type="number" data-field="radius" step="0.05" min="0.02" max="30"></label>
+    </fieldset>
+    <fieldset class="cube-size">
+      <legend>Méret</legend>
+      <label>Élhossz <input type="number" data-field="edge" step="0.05" min="0.02" max="60"></label>
+    </fieldset>
+    <fieldset class="rectangle-size">
+      <legend>Méret</legend>
+      <div class="field-grid two">
+        <label>Szélesség <input type="number" data-field="width" step="0.05" min="0.02" max="60"></label>
+        <label>Mélység <input type="number" data-field="depth" step="0.05" min="0.02" max="60"></label>
+      </div>
+    </fieldset>
+    <fieldset class="rotation-fields">
+      <legend>Forgatás (°)</legend>
+      <div class="field-grid three">
+        <label>X <input type="number" data-field="rotation.0" step="1" min="-360" max="360"></label>
+        <label>Y <input type="number" data-field="rotation.1" step="1" min="-360" max="360"></label>
+        <label>Z <input type="number" data-field="rotation.2" step="1" min="-360" max="360"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Anyag</legend>
+      <div class="field-grid two">
+        <label>Szín <input type="color" data-field="color"></label>
+        <label>Textúra
+          <select data-field="texture">
+            <option value="solid">Egyszínű</option>
+            <option value="checker">Sakktábla</option>
+            <option value="stripe">Csíkos</option>
+            <option value="marble">Márványos</option>
+          </select>
+        </label>
+      </div>
+      <label class="slider"><span>Árnyalat <output></output></span><input type="range" data-field="hue" min="0" max="359" step="1"></label>
+      <label class="slider"><span>Áttetszőség <output></output></span><input type="range" data-field="transparency" min="0" max="1" step="0.01"></label>
+      <label class="slider"><span>Fényvisszaverés <output></output></span><input type="range" data-field="reflectivity" min="0" max="1" step="0.01"></label>
+    </fieldset>
+  </template>
+
+  <template id="light-fields">
+    <fieldset class="point-fields">
+      <legend>Pozíció</legend>
+      <div class="field-grid three">
+        <label>X <input type="number" data-field="position.0" step="0.1" min="-60" max="60"></label>
+        <label>Y <input type="number" data-field="position.1" step="0.1" min="-60" max="60"></label>
+        <label>Z <input type="number" data-field="position.2" step="0.1" min="-60" max="60"></label>
+      </div>
+    </fieldset>
+    <fieldset class="direction-fields">
+      <legend>Irány a fény felé</legend>
+      <div class="field-grid two">
+        <label>Vízszintes szög (°) <input type="number" data-field="yaw" step="1" min="-360" max="360"></label>
+        <label>Magassági szög (°) <input type="number" data-field="pitch" step="1" min="-90" max="90"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Fény</legend>
+      <label>Szín <input type="color" data-field="color"></label>
+      <label class="slider"><span>Árnyalat <output></output></span><input type="range" data-field="hue" min="0" max="359" step="1"></label>
+      <label class="slider"><span>Fényerő <output></output></span><input type="range" data-field="intensity" min="0" max="8" step="0.05"></label>
+    </fieldset>
+  </template>
+</body>
+</html>

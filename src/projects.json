@@ -47,23 +47,23 @@
     "id": "raytracing",
     "slug": "sugarkovetes",
     "title": "Sugárkövetés",
-    "summary": "Böngészős grafikai kísérlet fényekkel, árnyékokkal és tükröződésekkel.",
-    "status": "planned",
+    "summary": "Böngészős 3D-jelenetszerkesztő fényekkel, árnyékokkal és tükröződésekkel.",
+    "status": "development",
     "visibility": "public",
     "kind": "static",
     "order": 30,
     "symbol": "✳",
     "theme": "purple",
     "image": null,
-    "href": null,
-    "live": false,
-    "actionLabel": null,
+    "href": "/raytracing/",
+    "live": true,
+    "actionLabel": "Jelenetszerkesztő megnyitása",
     "features": [
-      "Interaktív grafikai bemutató",
-      "Fények és tükröződések vizsgálata",
-      "Nyilvános webes megjelenítés"
+      "Gömbök, kockák és téglalapok szerkesztése",
+      "Adaptív előnézet és állítható felbontású render",
+      "PNG-kép és szerkeszthető JSON-jelenet mentése"
     ],
-    "detail": "A jelenet és a grafikai technológia kiválasztása még tervezés alatt áll. A demonstráció külön fejlesztésként, később kerülhet fel a portálra."
+    "detail": "Helyezz el alaptesteket és fényforrásokat, állítsd be az anyagokat, majd készíts képet. A jelenetet JSON-fájlba exportálhatod, és később folytathatod a szerkesztést."
   },
   {
     "id": "fitness",

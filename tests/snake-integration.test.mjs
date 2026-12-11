@@ -38,11 +38,13 @@ test("Snake needs neither a backend nor authentication, and does not register ro
  const js=["game.js","session.js","ui.js"].map(p=>source("public/snake/"+p)).join("\n");
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|navigator\.serviceWorker|JSESSIONID|otthontar|localStorage|indexedDB/i);
 });
-test("CSP is narrowly scoped to Snake; other static pages remain script-disabled",()=>{
+test("CSP permits scripts only on the two static app paths",()=>{
  const headers=source("public/_headers");
  assert.match(headers,/\/snake\/\*\s*\n\s*! Content-Security-Policy\s*\n\s*Content-Security-Policy:.*script-src 'self'/);
  // Cloudflare joins matching header names unless the specific rule explicitly detaches it.
- assert.equal((headers.match(/! Content-Security-Policy/g)||[]).length,1);
+ const modules = headers.trim().split(/\n\s*\n/).filter(block => block.includes("script-src"));
+ assert.deepEqual(modules.map(block => block.split("\n")[0]).sort(), ["/raytracing/*", "/snake/*"]);
+ for (const block of modules) assert.match(block, /! Content-Security-Policy/);
  assert.match(headers,/^\/\*\s*\n\s*Content-Security-Policy: default-src 'none'; style-src 'self'/);
  const worker=source("src/worker.js"), wrangler=source("wrangler.jsonc");
  assert.match(wrangler,/"\/otthontar\/\*"/);
