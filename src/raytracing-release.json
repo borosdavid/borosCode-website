@@ -1,14 +1,14 @@
 {
   "repository": "borosdavid/boroscode-raytracing",
-  "sourceCommit": "29eac9c368c7f73957a446b6818ce5f5686452cf",
+  "sourceCommit": "182f8efb84b726e51efa915ef8a6abd31b873583",
   "sourcePath": "public/raytracing",
   "targetPath": "public/raytracing",
   "files": {
-    "editor.mjs": "1c04e52f3849995f9932bcd70c26b0f259d683f90f63290aa123a9c670fa34b3",
+    "editor.mjs": "fc0197bbaff9e08f31ddaaca267a73bf2596db8ccf2f1e76f746a0cd42992cc2",
     "icon.svg": "e751a242aca6ece98ab12ef37f5ae33188d356a856fbe1b9fce59b528fe771c5",
-    "index.html": "e2f5d0d1703077feaf71a1b1119968134909b89369bb48bc43c43e0a8e7c04d5",
+    "index.html": "e2889e641a78607f3c16fe49403157bf8dd06ea6905a7eb5cd3ba670e9abda37",
     "renderer.mjs": "6e25c32ddbbb0cfeca1a004eca0dab18a6c74546ce9155da4c6c068c462ffa0e",
-    "scene.mjs": "818f837d58402b6d77574d88c1d2f35f6e7ac89a83730308286f19074a82bcf0",
+    "scene.mjs": "dd13903dbbe4c6226eccb7a37f8e974e8ce400e48d904332aab2b7883897ea2a",
     "software-renderer.mjs": "bfe339e2528214c6e05f781e9d860797cf9b6fef51a5154f0f0e92c98707bf95",
     "software-trace.mjs": "b9c355a1abd86a97541968f6c5293efad20789dac8d491c275ec1dc5f8c44304",
     "software-worker.mjs": "8ebdbfeb97a2e178d33614dd2c44fba609dfc63d4ca82ecd33e4f3d232ec5c39",

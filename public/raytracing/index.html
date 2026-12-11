@@ -67,6 +67,8 @@
               <option value="sphere">Gömb</option>
               <option value="cube">Kocka</option>
               <option value="rectangle">Téglalap</option>
+              <option value="floor">Padló</option>
+              <option value="wall">Fal</option>
             </optgroup>
             <optgroup label="Fényforrások">
               <option value="point">Pontfény</option>
@@ -133,7 +135,7 @@
       <legend>Méret</legend>
       <div class="field-grid two">
         <label>Szélesség <input type="number" data-field="width" step="0.05" min="0.02" max="60"></label>
-        <label>Mélység <input type="number" data-field="depth" step="0.05" min="0.02" max="60"></label>
+        <label><span data-panel-depth-label>Mélység</span> <input type="number" data-field="depth" step="0.05" min="0.02" max="60"></label>
       </div>
     </fieldset>
     <fieldset class="rotation-fields">
