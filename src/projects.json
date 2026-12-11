@@ -99,15 +99,15 @@
     "symbol": "↗",
     "theme": "blue",
     "image": null,
-    "href": null,
-    "live": false,
-    "actionLabel": null,
+    "href": "/mav-tracker/",
+    "live": true,
+    "actionLabel": "Belépés a MÁV Trackerbe",
     "features": [
       "Állomási és mozgó vonat felismerése",
       "Offline utazáskövetés és sebességgrafikon",
       "Célállomás, előzmények és valós idejű késés"
     ],
-    "detail": "Az alkalmazás fejlesztői változata elkészült. Az éles szervertelepítés és a nyilvános adatközlés ellenőrzése még folyamatban van; a teljes alkalmazás jelenleg nem érhető el."
+    "detail": "A MÁV Tracker személyes, jelszóval védett alkalmazás. A portál a belépési pontra irányít; az alkalmazás adatai nem nyilvánosak. A fejlesztési tesztelés folyamatban van."
   },
   {
     "id": "flights",
