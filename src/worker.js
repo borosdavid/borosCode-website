@@ -37,9 +37,43 @@ function unavailable(status = 503) {
     });
 }
 
+// MÁV uses its own password-protected gateway, never the unprotected backend.
+const mavOrigin = 'https://mav-origin.boroscode.com';
+const mavPath = /^\/mav-tracker\/(?:$|(?:sw\.js|assets\.json|icon\.svg|manifest\.webmanifest)|assets\/[A-Za-z0-9._-]+\.(?:js|css|wasm)|api\/v1\/(?:manifest|[a-f0-9]{64}\/(?:manifest|offline|stops|departures|candidates|live|trips\/[^/]+)))$/;
+function mavUnavailable(status=503) {
+    return new Response('A MÁV Tracker jelenleg nem érhető el.', {status,headers:{'Cache-Control':'private, no-store','Content-Type':'text/plain; charset=UTF-8'}});
+}
+async function mavProxy(request,url,env) {
+    if(url.origin!==publicOrigin) return mavUnavailable(404);
+    if(!readMethod(request.method)) return mavUnavailable(405);
+    if(url.pathname==='/mav-tracker') return Response.redirect(publicOrigin+'/mav-tracker/',308);
+    if(!mavPath.test(url.pathname)||/%(?:2f|5c|00)/i.test(url.pathname)) return mavUnavailable(404);
+    // Disabled until the password-protected 18744 origin is verified separately.
+    if(env.MAV_ROUTE_ENABLED!=='true') return mavUnavailable();
+    const authorization=request.headers.get('Authorization');
+    if(!authorization || !/^Basic [A-Za-z0-9+/=]+$/i.test(authorization)) {
+        return new Response('Hitelesítés szükséges.',{status:401,headers:{'WWW-Authenticate':'Basic realm="MAV Tracker", charset="UTF-8"','Cache-Control':'private, no-store'}});
+    }
+    const target=new URL(mavOrigin);
+    target.pathname=url.pathname;target.search=url.search;
+    const headers=new Headers({Authorization:authorization});
+    for(const name of ['accept','accept-encoding','accept-language','range']) {
+        const value=request.headers.get(name);if(value!==null)headers.set(name,value);
+    }
+    let upstream;
+    try{upstream=await fetch(target,{method:request.method,headers,redirect:'manual',cache:'no-store'});}catch{return mavUnavailable();}
+    if(upstream.status>=300&&upstream.status<400)return mavUnavailable(502);
+    const responseHeaders=new Headers(upstream.headers);
+    responseHeaders.set('Cache-Control','private, no-store');
+    responseHeaders.delete('Set-Cookie');
+    if(upstream.status===401)responseHeaders.set('WWW-Authenticate','Basic realm="MAV Tracker", charset="UTF-8"');
+    return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
+        if(url.pathname==='/mav-tracker'||url.pathname.startsWith('/mav-tracker/')) return mavProxy(request,url,env);
         if (url.pathname !== application && !url.pathname.startsWith(application + '/')) {
             return env.ASSETS.fetch(request);
         }
