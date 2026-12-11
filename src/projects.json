@@ -91,10 +91,10 @@
     "id": "mav",
     "slug": "mav-tracker",
     "title": "MÁV Tracker",
-    "summary": "Tervezett utazáskövető vasúti menetrenddel, GPS-szel és offline utazási nézettel.",
-    "status": "planned",
+    "summary": "Vasúti utazáskövető menetrenddel, GPS-szel, offline működéssel és utazási előzményekkel.",
+    "status": "development",
     "visibility": "public",
-    "kind": "static",
+    "kind": "dynamic",
     "order": 50,
     "symbol": "↗",
     "theme": "blue",
@@ -103,11 +103,11 @@
     "live": false,
     "actionLabel": null,
     "features": [
-      "Vonatazonosítás állomás és idő alapján",
-      "Offline utazási csomag",
-      "Utazási összefoglaló"
+      "Állomási és mozgó vonat felismerése",
+      "Offline utazáskövetés és sebességgrafikon",
+      "Célállomás, előzmények és valós idejű késés"
     ],
-    "detail": "A hivatalos menetrendi és valós idejű adatforrások hozzáférése még ellenőrizendő. Az alkalmazás és az élő adatkapcsolat nem érhető el."
+    "detail": "Az alkalmazás fejlesztői változata elkészült. Az éles szervertelepítés és a nyilvános adatközlés ellenőrzése még folyamatban van; a teljes alkalmazás jelenleg nem érhető el."
   },
   {
     "id": "flights",
