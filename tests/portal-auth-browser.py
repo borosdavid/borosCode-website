@@ -3,6 +3,7 @@ import os
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import urlsplit
 from threading import Thread
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1] / "public"
@@ -18,8 +19,8 @@ with sync_playwright() as p:
         # Simulate the app boundary only; the portal must not initiate any auth requests.
         app_calls=[]
         for path in ["/mav-tracker/","/otthontar/","/otthontar/lakberendezo/"]:
-            def fixture(route, path=path):
-                app_calls.append(path)
+            def fixture(route):
+                app_calls.append(urlsplit(route.request.url).path)
                 route.fulfill(status=200,content_type="text/plain",body="mock app boundary")
             page.route(base+path,fixture)
         page.goto(base+"/")
@@ -37,7 +38,7 @@ with sync_playwright() as p:
             page.get_by_role("link",name=label).click()
             assert page.url==base+path
             page.go_back()
-        assert app_calls==["/mav-tracker/","/otthontar/","/otthontar/lakberendezo/"]
+        assert app_calls==["/mav-tracker/","/otthontar/","/otthontar/lakberendezo/"], app_calls
         page.close()
         print(f"PASS {width}x{height}: anonymous page, no overflow, three fixed app links")
     browser.close()
