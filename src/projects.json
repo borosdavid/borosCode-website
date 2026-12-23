@@ -107,7 +107,7 @@
       "Offline utazáskövetés és sebességgrafikon",
       "Célállomás, előzmények és valós idejű késés"
     ],
-    "detail": "A MÁV Tracker személyes, jelszóval védett alkalmazás. A portál a belépési pontra irányít; az alkalmazás adatai nem nyilvánosak. A fejlesztési tesztelés folyamatban van."
+    "detail": "A MÁV Tracker személyes, központi BorosCode-fiókkal védett alkalmazás. A portál a belépési pontra irányít; az alkalmazás adatai nem nyilvánosak. A fejlesztési tesztelés folyamatban van."
   },
   {
     "id": "flights",
