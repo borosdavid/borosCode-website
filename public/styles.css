@@ -340,3 +340,20 @@ nav a:hover, .site-footer a:hover { text-decoration: underline; }
 @media(max-width:62rem){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:46rem){.project-grid{grid-template-columns:1fr}.section-top{display:block}.section-note{margin-top:.65rem}.card-media{height:12rem}.detail-hero{display:block}.detail-symbol{text-align:left;font-size:4rem;width:auto;margin-bottom:1rem}.detail-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* PORTAL-AUTH-01: no scripts or authenticated state on the public portal. */
+.header-inner nav a{min-height:44px;display:inline-flex;align-items:center}
+.nav-login{background:var(--lime);color:var(--ink);font-weight:700;border-radius:.35rem;padding:.65rem .95rem;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.auth-shell{max-width:48rem}
+.auth-page h1{font:700 clamp(2.5rem,5vw,4rem)/1.1 var(--display-font);letter-spacing:-.06em;margin-bottom:.75rem}
+.auth-lead{color:var(--muted-dark);max-width:59ch;margin-bottom:1.75rem}
+.auth-card,.auth-account{border:1px solid var(--light-line);border-radius:1rem;background:#fff;padding:clamp(1.25rem,3vw,2rem);min-width:0}
+.auth-central{background:#e5efda;border-color:#bdd0a9}
+.auth-page h2{font:700 1.5rem/1.2 var(--display-font);letter-spacing:-.04em;margin-bottom:.6rem}
+.auth-page h3{font:700 1.2rem/1.25 var(--display-font);margin-bottom:.75rem}
+.auth-page p{color:var(--muted-dark)}
+.auth-central .button{margin-top:1.2rem;max-width:100%;text-align:center;white-space:normal}
+.auth-existing,.auth-account{margin-top:1.75rem}
+.auth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin-top:1rem}
+.auth-entry{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#284b1d;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:46rem){.header-inner{flex-wrap:wrap;gap:.15rem .8rem;padding-block:.55rem}.header-inner nav{flex-wrap:wrap;gap:.65rem;justify-content:flex-start}.header-inner nav a{min-height:44px;display:inline-flex;align-items:center}.auth-grid{grid-template-columns:1fr}}

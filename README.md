@@ -2,6 +2,10 @@
 
 A [boroscode.com](https://boroscode.com/) nyilvános, magyar nyelvű projektportálja. A projektkártyák és a részletes bemutatóoldalak a `src/projects.json` verziózott konfigurációjából generálódnak; nem szükséges kézzel másolni a HTML-kártyákat.
 
+## Belépési navigáció – PORTAL-AUTH-01
+
+A generált `/belepes/` nyilvános, statikus oldal; nem létesít portál-sessiont, nincs kliens secret, token, JS, form vagy portal logout. A közös Auth UI szövegét és URL-szerződését használja, de a sessionfüggő auth-web/auth-ui modulokat nem tölti be. A MÁV meglévő `/mav-tracker/` útvonala visz a védett alkalmazásra; az Otthontár és modulja a saját meglévő belépését használja. Az engedélyezett belépési pontok és a fix Keycloak account URL a `src/auth-navigation.json` fájlban vannak, a renderelő szigorúan ellenőrzi őket. Az account URL 2026-12-22-i anonim HTTP ellenőrzésben 404; `accountAvailable: false`, aktív link csak külön ellenőrzött engedélyezés után. Nincs Worker, cookie, Access, OIDC callback vagy DNS változtatás. OTH-AUTH-03 után külön célzott SSO/route-átvétel, majd LAKB-AUTH-01. Kiadás: külön engedély, az előző aktív Worker verzió rögzítése és szükség esetén rollback; a főág automatikus deployt indíthat.
+
 ## Projekt hozzáadása – 00–03
 
 1. Nyisd meg a `src/projects.json` állományt, és adj hozzá egy egyedi `id`, `slug`, `order` bejegyzést.
