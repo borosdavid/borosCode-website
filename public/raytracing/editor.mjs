@@ -1,6 +1,6 @@
 import {
   changeHue, clamp, colorHue, createLight, createObject, decodeScene, DEFAULT_CAMERA, DEFAULT_SETTINGS,
-  encodeScene, LIGHT_TYPES, MAX_LIGHTS, MAX_OBJECTS, pickObject, PREVIEW_QUALITY, PreviewBudget,
+  encodeScene, LIGHT_TYPES, MAX_LIGHTS, MAX_OBJECTS, OBJECT_TYPES, pickObject, PREVIEW_QUALITY, PreviewBudget,
   startingScene, wrapAngle,
 } from './scene.mjs';
 import { Renderer } from './renderer.mjs';
@@ -15,7 +15,8 @@ const sceneList = element('scene-list');
 const properties = element('properties');
 const budget = new PreviewBudget();
 const typeNames = {
-  sphere: 'Gömb', cube: 'Kocka', rectangle: 'Téglalap', point: 'Pontfény', directional: 'Irányfény',
+  sphere: 'Gömb', cube: 'Kocka', rectangle: 'Téglalap', floor: 'Padló', wall: 'Fal',
+  point: 'Pontfény', directional: 'Irányfény',
 };
 const settingsControls = {
   adaptive: element('adaptive'),
@@ -46,7 +47,8 @@ let importSequence = 0;
 
 const sceneItems = () => [...scene.objects, ...scene.lights];
 const selected = () => sceneItems().find(item => item.id === selection);
-const itemName = item => item.name || typeNames[item.type];
+const itemKind = item => item.preset ?? item.type;
+const itemName = item => item.name || typeNames[itemKind(item)];
 
 function note(message) {
   element('feedback').textContent = message;
@@ -256,7 +258,7 @@ function showSelection(options = {}) {
   const nameInput = document.createElement('input');
   nameInput.type = 'text';
   nameInput.dataset.field = 'name';
-  nameInput.placeholder = typeNames[item.type];
+  nameInput.placeholder = typeNames[itemKind(item)];
   nameInput.maxLength = 64;
   label.append(nameInput);
   const nameField = document.createElement('fieldset');
@@ -268,10 +270,11 @@ function showSelection(options = {}) {
   if (isLight) {
     fields.querySelector(item.type === 'point' ? '.direction-fields' : '.point-fields').remove();
   } else {
-    for (const shape of ['sphere', 'cube', 'rectangle']) {
+    for (const shape of OBJECT_TYPES) {
       if (shape !== item.type) fields.querySelector('.' + shape + '-size').remove();
     }
     if (item.type === 'sphere') fields.querySelector('.rotation-fields').remove();
+    if (item.preset === 'wall') fields.querySelector('[data-panel-depth-label]').textContent = 'Magasság';
   }
   properties.append(fields);
   for (const control of properties.querySelectorAll('[data-field]')) {
@@ -316,7 +319,7 @@ function addItem(type) {
   const list = isLight ? scene.lights : scene.objects;
   if (list.length >= (isLight ? MAX_LIGHTS : MAX_OBJECTS)) return;
   const item = isLight ? createLight(type, allocId(), list.length) : createObject(type, allocId(), list.length);
-  const familiarCount = list.filter(entry => entry.type === type).length;
+  const familiarCount = list.filter(entry => itemKind(entry) === type).length;
   item.name = `${typeNames[type]} ${familiarCount + 1}`;
   list.push(item);
   selection = item.id;
