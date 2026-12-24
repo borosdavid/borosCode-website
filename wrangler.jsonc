@@ -2,6 +2,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "boroscode-website",
   "compatibility_date": "2026-11-20",
+  "keep_vars": true,
+  "vars": {
+    "OTTHONTAR_OIDC_ENABLED": "true"
+  },
   "secrets": {
     "required": [
       "OTTHONTAR_ACCESS_CLIENT_ID",
