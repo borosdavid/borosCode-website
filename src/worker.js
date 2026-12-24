@@ -9,9 +9,17 @@ const plannerCollection = '/otthontar/api/lakberendezo/projects';
 const plannerItem = /^\/otthontar\/api\/lakberendezo\/projects\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const plannerTemplates = plannerCollection + '/templates';
 const plannerTemplate = /^\/otthontar\/api\/lakberendezo\/projects\/templates\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const oidcAuthorize = application + '/oauth2/authorization/boroscode';
+const oidcCallback = application + '/login/oauth2/code/boroscode';
+const oidcBackchannel = application + '/logout/connect/back-channel/boroscode';
+const idp = 'https://auth.boroscode.com';
+const idpProtocol = '/realms/boroscode/protocol/openid-connect/';
 const readMethod = method => method === 'GET' || method === 'HEAD';
 
-function allowedPath(path, method) {
+function allowedPath(path, method, oidc) {
+    if ([oidcAuthorize, oidcCallback, oidcBackchannel].includes(path)) {
+        return oidc && (path === oidcBackchannel ? method === 'POST' : method === 'GET');
+    }
     if (/^\/otthontar\/api\/lakberendezo(?:\/|$)/.test(path)) {
         return (path === plannerCollection && (readMethod(method) || method === 'POST')) ||
             (plannerItem.test(path) && (readMethod(method) || method === 'PUT')) ||
@@ -20,6 +28,39 @@ function allowedPath(path, method) {
     }
     if (plannerPage.test(path) || plannerAsset.test(path)) return readMethod(method);
     return applicationPath.test(path);
+}
+
+function validOidcRedirect(target, path, method) {
+    if (target.origin !== idp || target.username || target.password || target.hash) return false;
+    const one = (key, value) => {
+        const entries = target.searchParams.getAll(key);
+        return entries.length === 1 && (value === undefined ? entries[0].length > 0 : entries[0] === value);
+    };
+    if (path === oidcAuthorize && method === 'GET' && target.pathname === idpProtocol + 'auth') {
+        return one('client_id', 'otthontar') && one('redirect_uri', publicOrigin + oidcCallback) &&
+            one('response_type', 'code') && one('state') && one('nonce') &&
+            one('code_challenge') && one('code_challenge_method', 'S256') && one('scope') &&
+            target.searchParams.get('scope').split(' ').includes('openid');
+    }
+    return path === application + '/logout' && method === 'POST' &&
+        target.pathname === idpProtocol + 'logout' &&
+        one('post_logout_redirect_uri', publicOrigin + application + '/auth/login') &&
+        one('id_token_hint');
+}
+
+function validCentralCookie(value) {
+    const parts = value.split(';').map(part => part.trim());
+    if (!parts.shift()?.startsWith('OTHSESSION=')) return false;
+    const attrs = new Map();
+    for (const part of parts) {
+        const index = part.indexOf('=');
+        const key = (index < 0 ? part : part.slice(0, index)).toLowerCase();
+        if (attrs.has(key)) return false;
+        attrs.set(key, index < 0 ? '' : part.slice(index + 1));
+    }
+    return !attrs.has('domain') && attrs.get('path') === application &&
+        attrs.get('secure') === '' && attrs.get('httponly') === '' &&
+        attrs.get('samesite')?.toLowerCase() === 'lax';
 }
 
 const requestHeaders = [
@@ -49,7 +90,8 @@ export default {
             url.pathname += '/';
             return Response.redirect(url, 308);
         }
-        if (!allowedPath(url.pathname, request.method)) return unavailable(404);
+        const oidc = env.OTTHONTAR_OIDC_ENABLED === 'true';
+        if (!allowedPath(url.pathname, request.method, oidc)) return unavailable(404);
         if (!env.OTTHONTAR_ACCESS_CLIENT_ID || !env.OTTHONTAR_ACCESS_CLIENT_SECRET) {
             return unavailable();
         }
@@ -62,9 +104,13 @@ export default {
             const value = request.headers.get(name);
             if (value !== null) headers.set(name, value);
         }
-        const session = request.headers.get('Cookie')?.split(';')
-            .map(cookie => cookie.trim()).filter(cookie => cookie.startsWith('JSESSIONID='));
-        if (session?.length === 1) headers.set('Cookie', session[0]);
+        const cookies = request.headers.get('Cookie')?.split(';').map(cookie => cookie.trim()) || [];
+        const session = [];
+        for (const name of oidc ? ['JSESSIONID=', 'OTHSESSION='] : ['JSESSIONID=']) {
+            const matching = cookies.filter(cookie => cookie.startsWith(name));
+            if (matching.length === 1) session.push(matching[0]);
+        }
+        if (session.length) headers.set('Cookie', session.join('; '));
         headers.set('CF-Access-Client-Id', env.OTTHONTAR_ACCESS_CLIENT_ID);
         headers.set('CF-Access-Client-Secret', env.OTTHONTAR_ACCESS_CLIENT_SECRET);
 
@@ -85,7 +131,9 @@ export default {
         responseHeaders.set('Cache-Control', 'no-store');
         responseHeaders.delete('Set-Cookie');
         for (const cookie of upstream.headers.getAll?.('Set-Cookie') ?? upstream.headers.getSetCookie()) {
-            if (cookie.startsWith('JSESSIONID=')) responseHeaders.append('Set-Cookie', cookie);
+            if (cookie.startsWith('JSESSIONID=') || (oidc && validCentralCookie(cookie))) {
+                responseHeaders.append('Set-Cookie', cookie);
+            }
         }
         const location = responseHeaders.get('Location');
         if (location) {
@@ -96,9 +144,13 @@ export default {
             } catch {
                 return unavailable();
             }
-            if (![publicOrigin, tunnelOrigin].includes(target.origin) ||
-                !target.pathname.startsWith(application + '/')) return unavailable();
-            responseHeaders.set('Location', target.pathname + target.search + target.hash);
+            if (oidc && validOidcRedirect(target, url.pathname, request.method)) {
+                responseHeaders.set('Location', target.href);
+            } else {
+                if (![publicOrigin, tunnelOrigin].includes(target.origin) ||
+                    !target.pathname.startsWith(application + '/')) return unavailable();
+                responseHeaders.set('Location', target.pathname + target.search + target.hash);
+            }
         }
         return new Response(upstream.body, {
             status: upstream.status,
