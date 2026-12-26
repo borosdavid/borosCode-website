@@ -5,15 +5,19 @@ import {renderLogin,renderHome,renderDetail,validateAuthNavigation,sitemap} from
 import worker from "../src/worker.js";
 const list=JSON.parse(readFileSync(new URL("../src/projects.json",import.meta.url),"utf8"));
 const config=JSON.parse(readFileSync(new URL("../src/auth-navigation.json",import.meta.url),"utf8"));
-test("public navigation offers the existing MÁV and Otthontár entry points only",()=>{
+test("public navigation offers three equal BorosCode account entry cards",()=>{
  const html=renderLogin(list);
  assert.equal(html,readFileSync(new URL("../public/belepes/index.html",import.meta.url),"utf8"));
- assert.deepEqual(validateAuthNavigation(list).map(e=>[e.id,e.href,e.mode]),[["mav","/mav-tracker/","central"],["otthontar","/otthontar/","existing"],["lakberendezo","/otthontar/lakberendezo/","existing"]]);
- for(const e of config.entries)assert.ok(html.includes('href="'+e.href+'"'));
- assert.match(html,/Belépés BorosCode-fiókkal/);
- assert.match(html,/Otthontár-fiókot használja/);
+ assert.deepEqual(validateAuthNavigation(list).map(e=>[e.id,e.href]),[["mav","/mav-tracker/"],["otthontar","/otthontar/"],["lakberendezo","/otthontar/lakberendezo/"]]);
+ assert.equal((html.match(/<article class="auth-card"/g)??[]).length,3);
+ assert.match(html,/Mindhárom alkalmazás BorosCode-fiókkal használható\./);
+ for(const [label,href] of [
+  ["MÁV Tracker megnyitása","/mav-tracker/"],
+  ["Otthontár megnyitása","/otthontar/"],
+  ["Lakberendező megnyitása","/otthontar/lakberendezo/"]
+ ])assert.ok(html.includes(`<a class="button" href="${href}">${label}</a>`));
  assert.ok(!html.includes('href="'+config.accountUrl+'"'));
- assert.match(html,/fiókkezelés közvetlenül egyelőre nem érhető el/);
+ assert.doesNotMatch(html,/Fiókkezelés|Belépés a meglévő fiókkal|Otthontár-fiók/);
  assert.doesNotMatch(html,/<script|<form|<input|Bejelentkezve|csrfToken|client.secret/i);
  assert.ok(!sitemap(list).includes("/belepes/"));
 });
@@ -23,7 +27,7 @@ test("only fixed HTTPS account page can be enabled; all unapproved destinations 
  for(const url of ["//evil.example/","https://evil.example/","/otthontar/api/","/mav-tracker/?redirect=evil","/snake/"]){
   const copy=structuredClone(config);copy.entries[0].href=url;assert.throws(()=>renderLogin(list,copy));
  }
- const fake=structuredClone(config);fake.entries[1].mode="central";assert.throws(()=>renderLogin(list,fake));
+ const fake=structuredClone(config);fake.entries[1].id="mav";assert.throws(()=>renderLogin(list,fake));
  const altered=structuredClone(list);altered.find(p=>p.id==="mav").href="/admin/";assert.throws(()=>renderLogin(altered));
 });
 test("home and all detail pages link to the public login navigation without changing public app links",()=>{
