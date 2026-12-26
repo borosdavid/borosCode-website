@@ -5,6 +5,8 @@ import {
 } from './scene.mjs';
 import { Renderer } from './renderer.mjs';
 import { SoftwareRenderer } from './software-renderer.mjs';
+import { workingScene } from './working-scene.mjs';
+import './pwa.mjs';
 
 const element = id => document.getElementById(id);
 const preview = element('preview');
@@ -44,6 +46,32 @@ let sampleStart = null;
 let completedFrames = 0;
 let lastFps = null;
 let importSequence = 0;
+
+const saveMessages = {
+  ready: 'Az automatikus helyi mentés aktív.',
+  restored: 'A mentett munkajelenet megnyílt.',
+  recovered: 'Az előző érvényes jelenet állt vissza.',
+  corrupt: 'A helyi mentés sérült. Az alapjelenet nyílt meg.',
+  saving: 'Mentés folyamatban…',
+  saved: 'Jelenet mentve ezen az eszközön.',
+  unavailable: 'A helyi mentés nem érhető el. Exportálhatod a jelenetet.',
+  failed: 'A helyi mentés sikertelen. Exportálhatod a jelenetet.',
+  conflict: 'Egy másik lap újabb jelenetet mentett. Exportálhatod az itteni munkát, vagy megnyithatod a mentett jelenetet.',
+};
+const autosave = await workingScene((status, hasPrevious) => {
+  const label = element('save-status');
+  if (label.textContent !== saveMessages[status]) label.textContent = saveMessages[status];
+  element('reload-scene').hidden = status !== 'conflict';
+  element('restore-scene').hidden = !hasPrevious || ['saving', 'failed', 'conflict'].includes(status);
+});
+if (autosave?.initial) {
+  ({ scene, settings } = autosave.initial);
+  selection = (scene.objects[0] ?? scene.lights[0])?.id ?? null;
+}
+
+function scheduleSave(backup) {
+  autosave?.schedule(encodeScene(scene, settings), backup);
+}
 
 const sceneItems = () => [...scene.objects, ...scene.lights];
 const selected = () => sceneItems().find(item => item.id === selection);
@@ -88,7 +116,8 @@ function invalidate(interacting = false) {
   queueFrame();
 }
 
-function changeScene(interacting = false) {
+function changeScene(interacting = false, backup = null) {
+  scheduleSave(backup);
   revision++;
   if (showingRender) switchView(false);
   invalidate(interacting);
@@ -361,7 +390,8 @@ function updateProperty(event) {
   const same = readValue(item, field) === value;
   if (!same) {
     applyValue(item, field, value);
-    if (field !== 'name') changeScene(event.type === 'input');
+    if (field === 'name') scheduleSave();
+    else changeScene(event.type === 'input');
   }
   if (input.type === 'range') formatSlider(input);
   if (field === 'hue') properties.querySelector('[data-field="color"]').value = item.color;
@@ -390,7 +420,9 @@ function updateSettings(key, input) {
     const parsed = input.valueAsNumber;
     value = Number.isFinite(parsed) ? Math.round(clamp(parsed, Number(input.min), Number(input.max))) : settings[key];
   } else value = Number(input.value);
+  const changed = settings[key] !== value;
   settings[key] = value;
+  if (changed) scheduleSave();
   applySettings();
   if (key === 'adaptive' || key === 'targetFps' || key === 'previewHeight') {
     budget.level = 0;
@@ -424,6 +456,18 @@ function savePreview() {
   if (previewAvailable) png(preview, 'raytracing-elonezet.png');
 }
 
+function replaceWorkingScene(next) {
+  const backup = encodeScene(scene, settings);
+  ({ scene, settings } = next);
+  selection = sceneItems()[0]?.id ?? null;
+  budget.level = 0;
+  resetTiming();
+  rebuildList();
+  applySettings();
+  changeScene(false, backup);
+  autosave?.flush();
+}
+
 async function importFile(file) {
   if (!file) return;
   const sequence = ++importSequence;
@@ -431,14 +475,7 @@ async function importFile(file) {
     if (file.size > 256 * 1024) throw new Error('A jelenetfájl legfeljebb 256 KB lehet.');
     const next = decodeScene(await file.text());
     if (sequence !== importSequence) return;
-    scene = next.scene;
-    settings = next.settings;
-    selection = sceneItems()[0]?.id ?? null;
-    budget.level = 0;
-    resetTiming();
-    rebuildList();
-    applySettings();
-    changeScene();
+    replaceWorkingScene(next);
     note(`Jelenet importálva: ${file.name}.`);
   } catch (error) {
     if (sequence === importSequence) note('Importálási hiba. ' + error.message);
@@ -669,6 +706,24 @@ element('export-button').addEventListener('click', () => {
   download(new Blob([encodeScene(scene, settings)], { type: 'application/json' }), 'raytracing-jelenet.json');
   note('A szerkeszthető jelenetfájl elkészült.');
 });
+element('new-scene').addEventListener('click', () => {
+  if (!window.confirm('Új munkajelenetet indítasz? A jelenlegi jelenetet előtte JSON-ként exportálhatod.')) return;
+  importSequence++;
+  replaceWorkingScene({ scene: startingScene(), settings: { ...DEFAULT_SETTINGS } });
+  note('Új munkajelenet indult.');
+});
+element('restore-scene').addEventListener('click', () => {
+  const previous = autosave?.previous();
+  if (!previous) return;
+  importSequence++;
+  replaceWorkingScene(previous);
+  note('Az előző mentés megnyílt.');
+});
+element('reload-scene').addEventListener('click', () => {
+  if (window.confirm('Megnyitod a tárolt jelenetet? Az itteni módosításaidat előtte JSON-ként exportálhatod.')) {
+    location.reload();
+  }
+});
 const fileInput = element('import-file');
 element('import-button').addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => {
@@ -680,8 +735,10 @@ fileInput.addEventListener('change', () => {
 document.addEventListener('visibilitychange', () => {
   resetTiming();
   activeUntil = 0;
-  if (!document.hidden) invalidate();
+  if (document.hidden) autosave?.flush();
+  else invalidate();
 });
+window.addEventListener('pagehide', () => autosave?.flush());
 new ResizeObserver(() => invalidate()).observe(stage);
 rebuildList();
 applySettings();

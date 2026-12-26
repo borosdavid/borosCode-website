@@ -1,7 +1,7 @@
 import {readFileSync, mkdirSync, writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {dirname, resolve, join} from "node:path";
-import {validate,renderHome,renderDetail,sitemap} from "./portal-render.mjs";
+import {validate,renderHome,renderDetail,renderLogin,sitemap} from "./portal-render.mjs";
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const list=JSON.parse(readFileSync(join(root,"src/projects.json"),"utf8"));
 const visible=validate(list);
@@ -17,6 +17,7 @@ function emit(relative,text){
  }
 }
 emit("index.html",renderHome(list));
+emit("belepes/index.html",renderLogin(list));
 for(const p of visible)emit("projektek/"+p.slug+"/index.html",renderDetail(p));
 emit("sitemap.xml",sitemap(list));
-console.log((verify?"Verified ":"Generated ")+(visible.length+2)+" portal files");
+console.log((verify?"Verified ":"Generated ")+(visible.length+3)+" portal files");

@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#181724">
   <meta name="description" content="Böngészős sugárkövetéses 3D-jelenetszerkesztő, képmentéssel és jelenetfájlokkal.">
   <title>Sugárkövetés – BorosCode</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./editor.mjs"></script>
@@ -17,6 +19,8 @@
       <div><p>BorosCode</p><h1>Sugárkövetés</h1></div>
     </div>
     <div class="file-actions">
+      <button id="new-scene" type="button">Új jelenet</button>
+      <button id="install-app" type="button" hidden>Telepítés</button>
       <button id="import-button" type="button">Importálás</button>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
       <button id="export-button" type="button">Jelenet exportálása</button>
@@ -54,6 +58,8 @@
         <progress id="progress-bar" max="1" value="0"></progress>
         <button id="cancel-render" type="button">Megszakítás</button>
       </div>
+      <p class="feedback" id="offline-status" role="status">Az offline használat előkészítése…</p>
+      <p class="feedback" id="install-help" hidden>Telepítés iPhone-on: Safari → Megosztás → Hozzáadás a Főképernyőhöz.</p>
       <p class="feedback" id="feedback" role="status">A kamerát az előnézetben húzással forgathatod.</p>
     </section>
 
@@ -78,6 +84,9 @@
           <button type="submit">Hozzáadás</button>
         </form>
         <ul class="scene-list" id="scene-list"></ul>
+        <p class="feedback" id="save-status" role="status">Helyi mentés betöltése…</p>
+        <button id="restore-scene" type="button" hidden>Előző mentés visszaállítása</button>
+        <button id="reload-scene" type="button" hidden>Mentett jelenet megnyitása</button>
       </section>
 
       <section class="sidebar-section" aria-labelledby="selection-title">

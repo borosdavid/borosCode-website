@@ -1,5 +1,6 @@
 // BorosCode public portal static renderer: data originates from src/projects.json.
 // DO NOT use this module to proxy private application routes or expose admin/data APIs.
+import authNavigation from "../src/auth-navigation.json" with {type:"json"};
 function esc(value){return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 
 function validate(list){
@@ -9,7 +10,7 @@ function validate(list){
  for(const p of list){
   if(!p||typeof p!=="object")throw Error("Invalid project");
   if(!/^[a-z][a-z0-9-]*$/.test(p.id)||ids.has(p.id))throw Error("Invalid/duplicate id "+p.id);
-  if(!/^[a-z][a-z0-9-]*$/.test(p.slug)||slugs.has(p.slug)||["projektek","assets","admin","api"].includes(p.slug))throw Error("Invalid/duplicate/reserved slug "+p.slug);
+  if(!/^[a-z][a-z0-9-]*$/.test(p.slug)||slugs.has(p.slug)||["projektek","assets","admin","api","belepes"].includes(p.slug))throw Error("Invalid/duplicate/reserved slug "+p.slug);
   if(!statuses.has(p.status)||!kinds.has(p.kind)||!visibility.has(p.visibility))throw Error("Invalid status/kind/visibility "+p.slug);
   if(!Number.isSafeInteger(p.order)||orders.has(p.order))throw Error("Invalid/duplicate order "+p.slug);
   if(![p.title,p.summary,p.detail,p.symbol,p.theme].every(x=>typeof x==="string"&&x.trim().length>0))throw Error("Missing required text "+p.slug);
@@ -32,7 +33,7 @@ function header(isHome=false){
  return `<a class="skip-link" href="#tartalom">Ugrás a tartalomra</a>
 <header class="site-header"><div class="shell header-inner">
 <a class="brand" href="/" aria-label="BorosCode – főoldal"><span class="brand-icon" aria-hidden="true">B.</span><span>BorosCode</span></a>
-<nav aria-label="Fő navigáció"><a href="${isHome?"#projektek":"/#projektek"}">Projektek</a><a href="https://github.com/borosdavid" rel="noopener noreferrer">GitHub</a></nav>
+<nav aria-label="Fő navigáció"><a href="${isHome?"#projektek":"/#projektek"}">Projektek</a><a href="https://github.com/borosdavid" rel="noopener noreferrer">GitHub</a><a class="nav-login" href="/belepes/">Belépés</a></nav>
 </div></header>`;
 }
 
@@ -97,8 +98,49 @@ function renderDetail(p){
 </div></main>${footer()}</body></html>\n`;
 }
 
+
+// Only already published application entry points are accepted. A static portal
+// cannot establish a trusted OIDC session, issue logout or inspect IdP cookies.
+const allowedAuthEntries = Object.freeze({
+ mav: "/mav-tracker/",
+ otthontar: "/otthontar/",
+ lakberendezo: "/otthontar/lakberendezo/"
+});
+const accountUrl = "https://auth.boroscode.com/realms/boroscode/account/";
+
+function validateAuthNavigation(list, config=authNavigation){
+ const visible=validate(list);
+ if(!config || config.issuer!=="https://auth.boroscode.com/realms/boroscode" ||
+    config.accountUrl!==accountUrl || typeof config.accountAvailable!=="boolean" ||
+    !Array.isArray(config.entries) || config.entries.length!==3)throw Error("Invalid portal auth config");
+ return Object.keys(allowedAuthEntries).map((id,i)=>{
+  const e=config.entries[i], project=visible.find(p=>p.id===id);
+  if(!e || e.id!==id || e.href!==allowedAuthEntries[id] || !project?.live || project.href!==e.href)
+   throw Error("Invalid portal auth entry: "+id);
+  return {id,href:e.href,title:project.title};
+ });
+}
+
+function renderLogin(list, config=authNavigation){
+ const entries=validateAuthNavigation(list,config);
+ const cards=entries.map(e=>`<article class="auth-card" aria-labelledby="auth-${esc(e.id)}"><h2 id="auth-${esc(e.id)}">${esc(e.title)}</h2>
+<a class="button" href="${esc(e.href)}">${esc(e.title)} megnyitása</a></article>`).join("\n");
+ const account=config.accountAvailable
+ ?`\n<section class="auth-card auth-account" aria-labelledby="account-auth"><h2 id="account-auth">Fiókkezelés</h2>
+<a class="button" href="${esc(config.accountUrl)}" rel="noreferrer">BorosCode-fiók kezelése</a></section>`
+ :"";
+ return `${docHead("Belépés – BorosCode","Válaszd ki a BorosCode alkalmazást, amelybe be szeretnél lépni.","/belepes/")}
+<body>${header()}
+<main id="tartalom" class="detail-page auth-page"><div class="shell auth-shell">
+<a class="back-link" href="/#projektek">← Vissza a projektekhez</a>
+<h1>Belépés</h1>
+<p class="auth-lead">Mindhárom alkalmazás BorosCode-fiókkal használható.</p>
+<div class="auth-grid">${cards}</div>${account}
+</div></main>${footer()}</body></html>\n`;
+}
+
 function sitemap(list){
  const paths=["/",...validate(list).map(p=>`/projektek/${p.slug}/`)];
  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map(p=>`  <url><loc>https://boroscode.com${esc(p)}</loc></url>`).join("\n")}\n</urlset>\n`;
 }
-export {esc,validate,renderHome,renderDetail,sitemap};
+export {esc,validate,renderHome,renderDetail,renderLogin,validateAuthNavigation,sitemap};

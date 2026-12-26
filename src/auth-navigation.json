@@ -1,0 +1,19 @@
+{
+  "issuer": "https://auth.boroscode.com/realms/boroscode",
+  "accountUrl": "https://auth.boroscode.com/realms/boroscode/account/",
+  "accountAvailable": false,
+  "entries": [
+    {
+      "id": "mav",
+      "href": "/mav-tracker/"
+    },
+    {
+      "id": "otthontar",
+      "href": "/otthontar/"
+    },
+    {
+      "id": "lakberendezo",
+      "href": "/otthontar/lakberendezo/"
+    }
+  ]
+}

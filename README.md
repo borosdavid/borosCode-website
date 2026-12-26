@@ -2,6 +2,10 @@
 
 A [boroscode.com](https://boroscode.com/) nyilvános, magyar nyelvű projektportálja. A projektkártyák és a részletes bemutatóoldalak a `src/projects.json` verziózott konfigurációjából generálódnak; nem szükséges kézzel másolni a HTML-kártyákat.
 
+## Belépési navigáció – PORTAL-AUTH-01
+
+A generált `/belepes/` nyilvános, statikus választóoldal a MÁV Trackerhez, az Otthontárhoz és a Lakberendezőhöz. Mindhárom alkalmazás BorosCode-fiókkal használható. A három kártya az alkalmazás közvetlen címére mutat. A hitelesítést és kijelentkezést az alkalmazások kezelik. Az oldalgenerátor a `src/auth-navigation.json` engedélyezett útvonalait és a fix Keycloak-fiókkezelési címet ellenőrzi. Az ellenőrzött fiókkezelési link csak `accountAvailable: true` beállítással jelenik meg. A főág összevonása automatikus Worker-kiadást indíthat. Kiadás előtt rögzítsd az előző aktív verziót a visszaállításhoz.
+
 ## Projekt hozzáadása – 00–03
 
 1. Nyisd meg a `src/projects.json` állományt, és adj hozzá egy egyedi `id`, `slug`, `order` bejegyzést.
