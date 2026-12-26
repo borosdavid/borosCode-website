@@ -1,6 +1,6 @@
 {
   "repository": "borosdavid/boroscode-raytracing",
-  "sourceCommit": "f1a78ee89b8c19b4ca9b063ed89947d901803568",
+  "sourceCommit": "bbf361bb9e52ca9337eeaae556605bf5df5134bb",
   "sourcePath": "public/raytracing",
   "targetPath": "public/raytracing",
   "files": {
