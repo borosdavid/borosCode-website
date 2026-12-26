@@ -113,37 +113,29 @@ function validateAuthNavigation(list, config=authNavigation){
  if(!config || config.issuer!=="https://auth.boroscode.com/realms/boroscode" ||
     config.accountUrl!==accountUrl || typeof config.accountAvailable!=="boolean" ||
     !Array.isArray(config.entries) || config.entries.length!==3)throw Error("Invalid portal auth config");
- const required=["mav","otthontar","lakberendezo"];
- return required.map((id,i)=>{
+ return Object.keys(allowedAuthEntries).map((id,i)=>{
   const e=config.entries[i], project=visible.find(p=>p.id===id);
-  if(!e || e.id!==id || e.href!==allowedAuthEntries[id] || !project?.live || project.href!==e.href ||
-     e.mode!==(id==="mav"?"central":"existing"))throw Error("Invalid portal auth entry: "+id);
-  return {...e,title:project.title};
+  if(!e || e.id!==id || e.href!==allowedAuthEntries[id] || !project?.live || project.href!==e.href)
+   throw Error("Invalid portal auth entry: "+id);
+  return {id,href:e.href,title:project.title};
  });
 }
 
 function renderLogin(list, config=authNavigation){
  const entries=validateAuthNavigation(list,config);
- const [mav,...legacy]=entries;
- const central=`<article class="auth-card auth-central" aria-labelledby="central-auth"><h2 id="central-auth">${esc(mav.title)}</h2>
-<p>A központi BorosCode-fiókkal használható. Ha már van érvényes munkameneted, az alkalmazás kezeli a továbblépést.</p>
-<a class="button" href="${esc(mav.href)}">Belépés BorosCode-fiókkal <span aria-hidden="true">↗</span></a></article>`;
- const remaining=legacy.map(e=>`<article class="auth-card" aria-labelledby="auth-${esc(e.id)}"><h3 id="auth-${esc(e.id)}">${esc(e.title)}</h3>
-<a class="auth-entry" href="${esc(e.href)}">${esc(e.title)} megnyitása <span aria-hidden="true">↗</span></a></article>`).join("\n");
+ const cards=entries.map(e=>`<article class="auth-card" aria-labelledby="auth-${esc(e.id)}"><h2 id="auth-${esc(e.id)}">${esc(e.title)}</h2>
+<a class="button" href="${esc(e.href)}">${esc(e.title)} megnyitása</a></article>`).join("\n");
  const account=config.accountAvailable
- ?`<a class="auth-entry" href="${esc(config.accountUrl)}" rel="noreferrer">BorosCode-fiók kezelése <span aria-hidden="true">↗</span></a>`
- :`<p>A központi fiókkezelés közvetlenül egyelőre nem érhető el.</p>`;
+ ?`\n<section class="auth-card auth-account" aria-labelledby="account-auth"><h2 id="account-auth">Fiókkezelés</h2>
+<a class="button" href="${esc(config.accountUrl)}" rel="noreferrer">BorosCode-fiók kezelése</a></section>`
+ :"";
  return `${docHead("Belépés – BorosCode","Válaszd ki a BorosCode alkalmazást, amelybe be szeretnél lépni.","/belepes/")}
 <body>${header()}
 <main id="tartalom" class="detail-page auth-page"><div class="shell auth-shell">
 <a class="back-link" href="/#projektek">← Vissza a projektekhez</a>
 <h1>Belépés</h1>
-<p class="auth-lead">Válaszd ki az alkalmazást. A portál nyilvános, a bejelentkezést és a kijelentkezést minden alkalmazás maga kezeli.</p>
-${central}
-<section class="auth-existing" aria-labelledby="existing-auth"><h2 id="existing-auth">Belépés a meglévő fiókkal</h2>
-<p>Az Otthontár és a Lakberendező egyelőre az Otthontár-fiókot használja.</p>
-<div class="auth-grid">${remaining}</div></section>
-<section class="auth-account" aria-labelledby="account-auth"><h2 id="account-auth">Fiókkezelés</h2>${account}</section>
+<p class="auth-lead">Mindhárom alkalmazás BorosCode-fiókkal használható.</p>
+<div class="auth-grid">${cards}</div>${account}
 </div></main>${footer()}</body></html>\n`;
 }
 

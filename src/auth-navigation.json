@@ -5,18 +5,15 @@
   "entries": [
     {
       "id": "mav",
-      "href": "/mav-tracker/",
-      "mode": "central"
+      "href": "/mav-tracker/"
     },
     {
       "id": "otthontar",
-      "href": "/otthontar/",
-      "mode": "existing"
+      "href": "/otthontar/"
     },
     {
       "id": "lakberendezo",
-      "href": "/otthontar/lakberendezo/",
-      "mode": "existing"
+      "href": "/otthontar/lakberendezo/"
     }
   ]
 }
