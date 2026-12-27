@@ -1,4 +1,14 @@
 export const OBJECT_TYPES = ['sphere', 'cube', 'rectangle'];
+const SURFACE_PRESETS = new Map([
+  ['floor', () => ({
+    preset: 'floor', position: [0, -0.025, 0], width: 6, depth: 6,
+    color: '#72788f', texture: 'checker', reflectivity: 0.19,
+  })],
+  ['wall', () => ({
+    preset: 'wall', position: [0, 1.4, -3], width: 6, depth: 2.8,
+    rotation: [90, 0, 0], color: '#c4bbad', reflectivity: 0.05,
+  })],
+]);
 export const LIGHT_TYPES = ['point', 'directional'];
 export const TEXTURES = ['solid', 'checker', 'stripe', 'marble'];
 export const MAX_OBJECTS = 16;
@@ -14,7 +24,9 @@ export const DEFAULT_SETTINGS = {
   renderHeight: 720,
 };
 
-export function createObject(type, id, index = 0) {
+export function createObject(kind, id, index = 0) {
+  const surface = SURFACE_PRESETS.get(kind)?.();
+  const type = surface ? 'rectangle' : kind;
   const shape = {
     sphere: { radius: 0.55 },
     cube: { edge: 1.05, rotation: [0, 20, 0] },
@@ -31,6 +43,7 @@ export function createObject(type, id, index = 0) {
     transparency: 0,
     reflectivity: 0.2,
     ...shape,
+    ...surface,
   };
 }
 
@@ -45,7 +58,7 @@ export function startingScene() {
   return {
     camera: structuredClone(DEFAULT_CAMERA),
     objects: [
-      { ...createObject('rectangle', 1), name: 'Padló', position: [0, -0.035, 0], width: 36, depth: 36, color: '#72788f', texture: 'checker', reflectivity: 0.19 },
+      { ...createObject('floor', 1), name: 'Padló', position: [0, -0.035, 0], width: 36, depth: 36 },
       { ...createObject('sphere', 2), name: 'Ibolya gömb', position: [-0.88, 0.9, 0], color: '#a18cff', radius: 0.9, reflectivity: 0.34 },
       { ...createObject('cube', 3), name: 'Márványkocka', position: [0.9, 0.61, -0.28], color: '#ffd0a8', edge: 1.22, rotation: [0, 24, 0], texture: 'marble', reflectivity: 0.19 },
       { ...createObject('sphere', 4), name: 'Türkiz gömb', position: [0.28, 0.43, 1.18], color: '#62e3da', radius: 0.43, transparency: 0.48, reflectivity: 0.28 },
@@ -231,7 +244,14 @@ function readObject(value, ids) {
   if (base.type === 'sphere') return { ...base, radius: number(value.radius, 0.02, 30, 'Sugár') };
   const rotation = vector(value.rotation, -360, 360, 'Forgatás');
   if (base.type === 'cube') return { ...base, rotation, edge: number(value.edge, 0.02, 60, 'Élhossz') };
-  return { ...base, rotation, width: number(value.width, 0.02, 60, 'Szélesség'), depth: number(value.depth, 0.02, 60, 'Mélység') };
+  const panel = {
+    ...base,
+    rotation,
+    width: number(value.width, 0.02, 60, 'Szélesség'),
+    depth: number(value.depth, 0.02, 60, 'Mélység vagy magasság'),
+  };
+  if (value.preset === undefined) return panel;
+  return { ...panel, preset: choice(value.preset, [...SURFACE_PRESETS.keys()], 'Felület típusa') };
 }
 
 function readLight(value, ids) {

@@ -32,7 +32,25 @@ test('a renderelő moduljait az útvonal saját tartalombiztonsági szabálya en
   assert.match(ray, /! Content-Security-Policy/);
   assert.match(ray, /script-src 'self'/);
   assert.match(ray, /worker-src 'self'/);
+  assert.match(ray, /manifest-src 'self'/);
+  assert.match(ray, /connect-src 'self'/);
   assert.doesNotMatch(sections[0], /worker-src/);
   assert.doesNotMatch(sections[0], /script-src/);
   assert.doesNotMatch(read('wrangler.jsonc').toString(), /\/raytracing/);
+});
+
+test('a Sugárkövetés offline csomagja a rögzített portálfájlok lenyomatait tartalmazza', () => {
+  const prefix = config.targetPath + '/';
+  const manifest = JSON.parse(read(prefix + 'manifest.webmanifest'));
+  assert.equal(manifest.scope, '/raytracing/');
+  assert.equal(manifest.start_url, '/raytracing/');
+  assert.match(read(prefix + 'index.html').toString(), /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  const shell = read(prefix + 'sw.js').toString().match(/const files = (\{[\s\S]*?\});/);
+  assert.ok(shell, 'offline fájljegyzék');
+  const hashes = JSON.parse(shell[1]);
+  assert.deepEqual(Object.keys(hashes).sort(),
+    Object.keys(config.files).filter(name => name !== 'sw.js').map(name => name === 'index.html' ? './' : name).sort());
+  for (const [name, hash] of Object.entries(hashes)) {
+    assert.equal(createHash('sha256').update(read(prefix + (name === './' ? 'index.html' : name))).digest('base64'), hash, name);
+  }
 });
